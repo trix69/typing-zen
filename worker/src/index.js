@@ -185,7 +185,8 @@ async function stats(url, env, now) {
   const tot = (d, f) => CLIENTS.reduce((t, c) => t + num((days[d][c] || {})[f]), 0);
   const H = 170, W = list.length * 22, max = Math.max(1, ...list.map((d) => tot(d, 'visits')));
   let bars = '';
-  list.forEach((d, i) => {
+  // Newest day on the left (Trix, 2026-11-16).
+  [...list].reverse().forEach((d, i) => {
     const tv = tot(d, 'visits'), hv = tv / max * (H - 30);
     if (tv) bars += `<rect x="${i * 22 + 2}" y="${(H - 18 - hv).toFixed(1)}" width="20" height="${hv.toFixed(1)}" fill="currentColor" opacity=".13"><title>${d}: ${tv} visits</title></rect>`;
     let y = H - 18;
@@ -219,7 +220,7 @@ async function stats(url, env, now) {
     `<div class="card"><span class="lab">This week</span><b>${active.length}</b><span>with words tested</span><em>${active.reduce((t, r) => t + words(r), 0)} words in all</em></div>` +
     `<div class="card"><span class="lab">Top this week</span><b>${active.length ? Math.max(...active.map(words)) : 0}</b><span>words, the leader</span><em>${active.length ? esc(active.sort((a, b2) => words(b2) - words(a))[0].name) : '–'}</em></div></div>`;
   const body = '<div class="cards">' + card('Today (UTC)', d1) + card('Last 7 days', d7) + card('Last 30 days', d30) + '</div>' +
-    `<h2>Per day (last 30 days)</h2><div class="chart"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits and unique visitors per day by app type">${bars}</svg>${legend}</div>` +
+    `<h2>Per day (last 30 days, newest first)</h2><div class="chart"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits and unique visitors per day by app type">${bars}</svg>${legend}</div>` +
     appT + whoT + daysT + verT + boardT;
   const other = site === 'live' ? `<a href="?k=${encodeURIComponent(url.searchParams.get('k'))}&site=test">Test site →</a>` : `<a href="?k=${encodeURIComponent(url.searchParams.get('k'))}">← Live site</a>`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Typing Zen stats</title><style>

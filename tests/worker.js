@@ -136,6 +136,8 @@ function fakeD1(fail = false) {
   ok(/Google user 1 2/.test(cardsTxt) && /Typed name only 1 1/.test(cardsTxt) && /1\.22 1 2/.test(cardsTxt), 'stats: signed in or not, and versions');
   ok(/rows on the board/.test(cardsTxt) && /1 Google · 1 typed name/.test(cardsTxt), 'stats: the board block (1 Google row, 1 typed-name row left from above)');
   ok(!page.text.includes(I1) && !page.text.includes(I2) && !page.text.includes(G) && !page.text.includes(L1), 'stats: no install id or board id anywhere on the page');
+  const firstDay = (page.text.match(/<svg[^>]*>.*?<title>(\d{4}-\d\d-\d\d)/s) || [])[1], firstLabel = (page.text.match(/<svg[\s\S]*?<text[^>]*>([\d-]+)</) || [])[1];
+  ok(firstDay === new Date().toISOString().slice(0, 10) && firstLabel === firstDay.slice(5), `stats: the chart starts with today on the left (${firstDay}, label ${firstLabel})`);
   const tpage = await st('/stats?k=' + 'k'.repeat(48) + '&site=test');
   ok(/test site/.test(tpage.text) && /Today \(UTC\) 1 unique visitors 1 visits/.test(tpage.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')), 'stats: the test site separately (1 visitor)');
 })();
