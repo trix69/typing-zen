@@ -22,6 +22,29 @@ const DAY_OK = /^\d{4}-\d{2}-\d{2}$/;
 const KEY_OK = /^[0-9a-f]{40}$/;
 // MAX_WORDS: what one day can claim (a 20-minute Spelling Bee is well under 200 words; Hermes R91.1). MAX_ROWS per
 // site bounds the board; rows not written for KEEP_DAYS are deleted (Hermes R91.2, in the privacy policy).
+// Sign in with Apple on the website (2026-12-05): Apple posts its answer (form_post, the only way it gives the name
+// and e-mail) here, and this sends it straight back to the page in the address fragment, which never reaches a
+// server. Nothing is stored or logged. state is "<site>.<32 hex>": the site picks one of the two fixed pages (no open
+// redirect); the page checks the rest against what it saved before leaving.
+const APPLE_BACK = { live: 'https://trix69.github.io/typing-zen/', test: 'https://trix69.github.io/typing-zen-test/' };
+const APPLE_STATE = /^(live|test)\.[0-9a-f]{32}$/;
+async function appleBack(req) {
+  if (Number(req.headers.get('Content-Length') || 0) > 16384) return new Response('Too large', { status: 413 });
+  let f;
+  try { f = await req.formData(); } catch { return new Response('Bad request', { status: 400 }); }
+  const state = String(f.get('state') || '');
+  if (!APPLE_STATE.test(state)) return new Response('Bad request', { status: 400 });
+  const out = new URLSearchParams({ apple: '1', state });
+  const token = String(f.get('id_token') || '');
+  if (token && token.length < 8192) out.set('id_token', token);
+  try {
+    const u = JSON.parse(String(f.get('user') || '{}')), n = u && u.name;
+    const name = n ? [n.firstName, n.lastName].filter((x) => typeof x === 'string').join(' ').trim().slice(0, 60) : '';
+    if (name) out.set('name', name);
+  } catch { /* no name: it is typed */ }
+  return new Response(null, { status: 303, headers: { Location: APPLE_BACK[state.split('.')[0]] + '#' + out, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+}
+
 const MAX_BODY = 2048, MAX_WORDS = 500, WINDOW_DAYS = 9, MAX_ROWS = 5000, KEEP_DAYS = 30;
 
 const cors = (req) => {
@@ -74,6 +97,7 @@ export async function handle(req, env, now = Date.now()) {
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   const path = url.pathname.replace(/\/+$/, '');
+  if (req.method === 'POST' && path === '/apple') return appleBack(req); // from appleid.apple.com, not the app's pages
   if (!env.DB) return json(req, 503, { error: 'store' });
   // Writes only from the app's own pages (not authentication, which a typed-name user can't have, but it keeps a
   // stray script or a pasted curl from writing; Hermes R91.1).

@@ -145,4 +145,21 @@ function fakeD1(fail = false) {
   ok(app.status === 200 && app.headers.get('Access-Control-Allow-Origin') === 'null', `the iOS app (Origin null) may count a launch, client ios (${app.status})`);
   const ipage = await st('/stats?k=' + 'k'.repeat(48)), itxt = ipage.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   ok(/iPhone\/iPad app 1 1/.test(itxt) && /<th>iOS app<\/th>/.test(ipage.text), 'stats: the iOS app has its own row and column');
+  // Sign in with Apple on the website (2026-12-05): Apple's form_post comes back to the page in the fragment.
+  const apple = (fields, e = env) => handle(new Request('https://w.example/apple', { method: 'POST', headers: { Origin: 'https://appleid.apple.com', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() }), e);
+  const S = 'live.' + 'ab'.repeat(16);
+  let ra = await apple({ state: S, code: 'c', id_token: 'aaa.bbb.ccc', user: JSON.stringify({ name: { firstName: 'Lucy', lastName: 'Apple' }, email: 'x@privaterelay.appleid.com' }) });
+  let at = new URL(ra.headers.get('Location') || 'x:'), h = new URLSearchParams(at.hash.slice(1));
+  ok(ra.status === 303 && at.origin + at.pathname === 'https://trix69.github.io/typing-zen/' && h.get('apple') === '1' && h.get('state') === S && h.get('id_token') === 'aaa.bbb.ccc' && h.get('name') === 'Lucy Apple' && !at.search,
+    `apple: back to the live page with the token and name in the fragment (${ra.status})`);
+  ok(!h.has('code') && !h.has('email') && ra.headers.get('Cache-Control') === 'no-store', 'apple: nothing else passed on, not cached');
+  ra = await apple({ state: 'test.' + 'cd'.repeat(16), error: 'user_cancelled_authorize' }, {});
+  at = new URL(ra.headers.get('Location') || 'x:'); h = new URLSearchParams(at.hash.slice(1));
+  ok(ra.status === 303 && at.pathname === '/typing-zen-test/' && !h.has('id_token'), 'apple: the test site, cancelled: back with no token (works without the database)');
+  let badA = 0;
+  for (const st of ['', 'prod.' + 'ab'.repeat(16), 'live.short', 'https://evil.example/.' + 'ab'.repeat(16), S + '#x']) if ((await apple({ state: st, id_token: 't' })).status === 400) badA++;
+  ok(badA === 5, `apple: a missing or wrong state is refused, so it can't send anyone elsewhere (${badA}/5)`);
+  ra = await apple({ state: S, id_token: 't', user: '{not json' });
+  ok(ra.status === 303 && !new URLSearchParams(new URL(ra.headers.get('Location')).hash.slice(1)).has('name'), 'apple: a broken user field just means no name');
+  ok((await handle(new Request('https://w.example/apple'), env)).status !== 303, 'apple: only POST');
 })();

@@ -9,10 +9,20 @@ import CryptoKit
 final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private var web: WKWebView!
     private let google = GoogleSignIn()
+    private let apple = AppleSignIn()
 
     /* messages from the page: {google: true} signs in with Google and answers window.TZGoogle({token} | {cancel} | {error}) */
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let m = message.body as? [String: Any] else { return }
+        if m["apple"] as? Bool == true {
+            apple.start(from: view.window) { [weak self] r in
+                #if DEBUG
+                NSLog("TZ apple: %@", r.keys.sorted().joined(separator: ","))
+                #endif
+                self?.web.callAsyncJavaScript("window.TZApple && window.TZApple(r)", arguments: ["r": r], in: nil, in: .page) { _ in }
+            }
+            return
+        }
         if m["google"] as? Bool == true {
             google.start(from: view.window) { [weak self] r in
                 #if DEBUG
@@ -175,5 +185,46 @@ final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProvid
                   let token = o["id_token"] as? String else { finish(["error": "no-token"]); return }
             finish(["token": token])   /* the refresh and access tokens are not kept: Firebase keeps the session */
         }.resume()
+    }
+}
+
+/// Sign in with Apple (App Store rule 4.8: an app that offers Google sign-in offers this too). Apple's sheet returns an
+/// identity token bound to a nonce; the page gives both to Firebase (OAuthProvider "apple.com"). Apple sends the
+/// name only on the first sign-in, so it goes along for the page to keep as the account's display name.
+final class AppleSignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private var done: (([String: String]) -> Void)?
+    private var nonce = ""
+    private weak var anchor: UIWindow?
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { anchor ?? ASPresentationAnchor() }
+
+    func start(from window: UIWindow?, done: @escaping ([String: String]) -> Void) {
+        guard self.done == nil else { return }   /* one at a time */
+        var b = [UInt8](repeating: 0, count: 32)
+        _ = SecRandomCopyBytes(kSecRandomDefault, b.count, &b)
+        nonce = b.map { String(format: "%02x", $0) }.joined()
+        let req = ASAuthorizationAppleIDProvider().createRequest()
+        req.requestedScopes = [.fullName, .email]
+        req.nonce = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
+        anchor = window
+        self.done = done
+        let c = ASAuthorizationController(authorizationRequests: [req])
+        c.delegate = self
+        c.presentationContextProvider = self
+        c.performRequests()
+    }
+    private func finish(_ r: [String: String]) {
+        let d = done
+        done = nil
+        DispatchQueue.main.async { d?(r) }
+    }
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let data = cred.identityToken, let token = String(data: data, encoding: .utf8) else { finish(["error": "no-token"]); return }
+        let name = [cred.fullName?.givenName, cred.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
+        finish(["token": token, "nonce": nonce, "name": name])
+    }
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        if let e = error as? ASAuthorizationError, e.code == .canceled { finish(["cancel": "1"]) } else { finish(["error": "failed"]) }
     }
 }
