@@ -12,7 +12,7 @@ const FAKE = {
 const key = (a) => (a.name === "[DEFAULT]" ? "fakeAuth" : "fakeAuth:" + a.name);
 const auths = {};
 export function getAuth(app) {
-  if (!auths[app.name]) { const a = { name: app.name, user: JSON.parse(localStorage.getItem(key(app)) || "null") }; Object.defineProperty(a, "currentUser", { get() { return a.user; } }); auths[app.name] = a; }
+  if (!auths[app.name]) { const a = { name: app.name, user: JSON.parse(localStorage.getItem(key(app)) || "null") }; Object.defineProperty(a, "currentUser", { get() { return a.user && Object.assign(a.user, { getIdToken: () => window.__idToken(a.user.uid) }); } }); auths[app.name] = a; }
   return auths[app.name];
 }
 const setUser = (a, u) => { a.user = u ? JSON.parse(JSON.stringify(u)) : null; if (u) localStorage.setItem(key(a), JSON.stringify(u)); else localStorage.removeItem(key(a)); return a.user; };
@@ -89,11 +89,23 @@ const sess = (date, first, struggled) => ({ date, game: 'spell', level: 'Year 4'
     async first() { return table.get(a[0] + '|' + a[1]) || null; },
     async run() {
       if (/hits/.test(sql)) { hitCount++; return {}; } // launch counts: not part of the board
-      if (/^INSERT/.test(sql)) { const k = a[0] + '|' + a[1], had = table.get(k); table.set(k, had ? { ...had, name: a[2], days: a[3], updated: a[5] } : { site: a[0], id: a[1], name: a[2], days: a[3], key_hash: a[4], updated: a[5] }); }
+      if (/^INSERT/.test(sql)) { const k = a[0] + '|' + a[1], had = table.get(k); table.set(k, had ? { ...had, name: a[2], days: a[3], updated: a[5], ...(/key_hash = \?5/.test(sql) ? { key_hash: a[4] } : {}) } : { site: a[0], id: a[1], name: a[2], days: a[3], key_hash: a[4], updated: a[5] }); }
       if (/^DELETE/.test(sql)) table.delete(a[0] + '|' + a[1]);
       return {};
     } }) }) };
   let workerDown = false, workerCalls = 0, hitCount = 0;
+  // Firebase ID tokens for the fake signed-in user, signed with a test key the Worker is given as Google's.
+  const { subtle } = globalThis.crypto;
+  const tkp = await subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const tpub = await subtle.exportKey('jwk', tkp.publicKey), realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, o) => (String(u).includes('securetoken@system.gserviceaccount.com') ? new Response(JSON.stringify({ keys: [{ ...tpub, kid: 't1' }] })) : realFetch(u, o));
+  let tokensMinted = 0;
+  const idToken = async (uid) => {
+    tokensMinted++;
+    const b64 = (x) => Buffer.from(typeof x === 'string' ? x : new Uint8Array(x)).toString('base64url'), t = Math.floor(Date.now() / 1000);
+    const h = b64(JSON.stringify({ alg: 'RS256', kid: 't1' })), pl = b64(JSON.stringify({ iss: 'https://securetoken.google.com/typing-zen', aud: 'typing-zen', sub: uid, iat: t - 10, exp: t + 3000 }));
+    return h + '.' + pl + '.' + b64(await subtle.sign('RSASSA-PKCS1-v1_5', tkp.privateKey, new TextEncoder().encode(h + '.' + pl)));
+  };
   async function routeWorker(ctx) {
     await ctx.route(API + '/**', async (r) => {
       workerCalls++;
@@ -126,6 +138,7 @@ const sess = (date, first, struggled) => ({ date, game: 'spell', level: 'Year 4'
       [KEY, { name: 'Luke Smith', year: 'Y4', bucket: 'Y4', lang: 'en', id: 'u', sessions: WEEK, google: { uid: 'g-luke', email: 'luke@example.com' }, ...extra }]);
     await ctx.exposeFunction('__fakeDb', fakeDb);
     await ctx.exposeFunction('__fakePopup', () => LUKE);
+    await ctx.exposeFunction('__idToken', idToken);
     for (const n of Object.keys(FAKE)) await ctx.route(SDK + n + '.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE[n] }));
     await routeWorker(ctx);
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
@@ -383,6 +396,17 @@ const sess = (date, first, struggled) => ({ date, game: 'spell', level: 'Year 4'
   await p.keyboard.press('Enter'); await p.clock.runFor(300);
   ok(inBoard.every(Boolean) && (await store(p)).users.u.bucket === bucket0, `Tab x6 stays in the board, and Enter changes nothing behind it (${inBoard.join(',')})`);
   await ctx.close();
+  // 9b. Luke's row made by another of his devices with its own key (stuck from 2026-11-13 to 2026-12-05): this
+  // device's key is refused, so it sends the account's Firebase ID token, the Worker takes its key, and the row moves.
+  seed(); forget();
+  table.set(`${SITE}|g:g-luke`, { site: SITE, id: 'g:g-luke', name: 'Lu********h', days: JSON.stringify({ [iso(1)]: 3 }), key_hash: 'from-another-device', updated: Date.now() });
+  const minted0 = tokensMinted;
+  ({ ctx, p } = await signedIn('C2', { share: true, boardKey: 'b'.repeat(40) }));
+  await beeToEnd(p);
+  await waitFor(p, () => sum(row('g:g-luke')) === 10);
+  ok(sum(row('g:g-luke')) === 10 && row('g:g-luke').key_hash !== 'from-another-device' && tokensMinted > minted0,
+    `another device's row: taken over with the account's token, 10 words on the board (${sum(row('g:g-luke'))}, tokens ${tokensMinted - minted0})`);
+  await ctx.close();
   // 10. The stats card: loading line, the 2 s Done, and it writes the row (synced first).
   seed(); forget();
   ({ ctx, p } = await signedIn('H', { share: true }));
@@ -416,5 +440,6 @@ const sess = (date, first, struggled) => ({ date, game: 'spell', level: 'Year 4'
   await ctx.close();
 
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
+  globalThis.fetch = realFetch;
   await b.close();
 })();

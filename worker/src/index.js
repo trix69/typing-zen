@@ -3,7 +3,7 @@
  *   GET    /board?site=live              the week's rows: [{ h, name, days }]
  *   POST   /board  { site, id, name, days, key? }
  *                                        upsert one row; the first write mints its key and returns it once
- *   DELETE /board/<id>?site=live         withdraw a row (header X-Board-Key)
+ *   DELETE /board/<id>?site=live         withdraw a row (header X-Board-Key, or X-Board-Token: the account's Firebase ID token for a g: row)
  *
  * id: "g:<Google uid>" for a Google user, "l:<install id>:<local id>" for a typed-name user. Others never see an id:
  * each row comes back with h, the first 16 hex of sha256(id), so a device can find its own row. name is masked on
@@ -26,6 +26,35 @@ const KEY_OK = /^[0-9a-f]{40}$/;
 // and e-mail) here, and this sends it straight back to the page in the address fragment, which never reaches a
 // server. Nothing is stored or logged. state is "<site>.<32 hex>": the site picks one of the two fixed pages (no open
 // redirect); the page checks the rest against what it saved before leaving.
+// A Google or Apple user's row (g:<Firebase uid>) whose key isn't this device's (two devices each made one before
+// the sync met: Luke's row, stuck since 2026-11-13) is taken over with the account's Firebase ID token: signed by
+// Google (RS256, keys from FB_JWKS), for this project, not expired, and its uid is the row's. The row's key becomes the
+// one sent. Typed-name rows (l:) have no account, so their key stays the only proof.
+const FB_PROJECT = 'typing-zen';
+const FB_JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+let jwks = null, jwksAt = 0;
+const b64u = (x) => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(x.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+export async function firebaseUid(token, now = Date.now()) {
+  try {
+    const [h, p, sig, extra] = String(token || '').split('.');
+    if (!sig || extra !== undefined || token.length > 4096) return null;
+    const dec = (x) => JSON.parse(new TextDecoder().decode(b64u(x)));
+    const head = dec(h), body = dec(p), t = now / 1000;
+    if (head.alg !== 'RS256' || body.aud !== FB_PROJECT || body.iss !== 'https://securetoken.google.com/' + FB_PROJECT) return null;
+    if (!(body.exp > t) || !(body.iat <= t + 300) || typeof body.sub !== 'string' || !body.sub) return null;
+    if (!jwks || now - jwksAt > 36e5 || !jwks.some((k) => k.kid === head.kid)) {
+      const r = await fetch(FB_JWKS);
+      if (!r.ok) return null;
+      jwks = (await r.json()).keys || []; jwksAt = now;
+    }
+    const jwk = jwks.find((k) => k.kid === head.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    return (await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sig), new TextEncoder().encode(h + '.' + p))) ? body.sub : null;
+  } catch { return null; }
+}
+const ownsRow = async (id, token, now) => id.startsWith('g:') && !!token && (await firebaseUid(token, now)) === id.slice(2);
+
 const APPLE_BACK = { live: 'https://trix69.github.io/typing-zen/', test: 'https://trix69.github.io/typing-zen-test/' };
 const APPLE_STATE = /^(live|test)\.[0-9a-f]{32}$/;
 async function appleBack(req) {
@@ -45,14 +74,14 @@ async function appleBack(req) {
   return new Response(null, { status: 303, headers: { Location: APPLE_BACK[state.split('.')[0]] + '#' + out, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 }
 
-const MAX_BODY = 2048, MAX_WORDS = 500, WINDOW_DAYS = 9, MAX_ROWS = 5000, KEEP_DAYS = 30;
+const MAX_BODY = 4096, MAX_WORDS = 500, WINDOW_DAYS = 9, MAX_ROWS = 5000, KEEP_DAYS = 30;
 
 const cors = (req) => {
   const o = req.headers.get('Origin') || '';
   return {
     'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0],
     'Access-Control-Allow-Methods': 'GET, POST, DELETE',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Board-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Board-Key, X-Board-Token',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -113,7 +142,7 @@ export async function handle(req, env, now = Date.now()) {
       if (text.length > MAX_BODY) return json(req, 413, { error: 'size' });
       let b;
       try { b = JSON.parse(text); } catch { return json(req, 400, { error: 'json' }); }
-      const site = String(b.site || ''), id = String(b.id || ''), name = String(b.name || ''), key = b.key == null ? '' : String(b.key);
+      const site = String(b.site || ''), id = String(b.id || ''), name = String(b.name || ''), key = b.key == null ? '' : String(b.key), token = b.token == null ? '' : String(b.token);
       if (!SITES.includes(site)) return json(req, 400, { error: 'site' });
       if (!ID_OK.test(id)) return json(req, 400, { error: 'id' });
       if (!NAME_OK.test(name) || !name.includes('*')) return json(req, 400, { error: 'name' });
@@ -122,18 +151,20 @@ export async function handle(req, env, now = Date.now()) {
       if (!days) return json(req, 400, { error: 'days' });
       const had = await env.DB.prepare('SELECT key_hash FROM rows WHERE site = ?1 AND id = ?2').bind(site, id).first();
       let minted = null;
-      if (had) {
-        if (!key || (await sha256(key)) !== had.key_hash) return json(req, 403, { error: 'key' });
-      } else {
+      let hash = had && had.key_hash;
+      if (had && (!key || (await sha256(key)) !== had.key_hash)) {
+        if (!key || !(await ownsRow(id, token, now))) return json(req, 403, { error: 'key' });
+        hash = await sha256(key); // the account proved it: this device's key is the row's now
+      } else if (!had) {
         // A new row must have words this week, and the board has room for it (Hermes R91.1).
         if (!Object.keys(days).length) return json(req, 400, { error: 'empty' });
         const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM rows WHERE site = ?1').bind(site).first();
         if (n && n.n >= MAX_ROWS) return json(req, 503, { error: 'full' });
         minted = key || newKey(); // a row seen for the first time: its key is the one given, or a new one
       }
-      const hash = had ? had.key_hash : await sha256(minted);
+      if (!had) hash = await sha256(minted);
       await env.DB.prepare('INSERT INTO rows (site, id, name, days, key_hash, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ' +
-        'ON CONFLICT (site, id) DO UPDATE SET name = ?3, days = ?4, updated = ?6').bind(site, id, name, JSON.stringify(days), hash, now).run();
+        'ON CONFLICT (site, id) DO UPDATE SET name = ?3, days = ?4, key_hash = ?5, updated = ?6').bind(site, id, name, JSON.stringify(days), hash, now).run();
       // Rows not written for KEEP_DAYS go (Hermes R91.2): one write in 20 tidies up.
       if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM rows WHERE updated < ?1').bind(now - KEEP_DAYS * 864e5).run();
       return json(req, 200, { ok: true, ...(minted && !key ? { key: minted } : {}), h: (await sha256(id)).slice(0, 16), rows: await rows(env, site, now) });
@@ -147,7 +178,8 @@ export async function handle(req, env, now = Date.now()) {
       if (!ID_OK.test(id)) return json(req, 400, { error: 'id' });
       const had = await env.DB.prepare('SELECT key_hash FROM rows WHERE site = ?1 AND id = ?2').bind(site, id).first();
       if (!had) return json(req, 200, { ok: true, gone: true });
-      if (!KEY_OK.test(key) || (await sha256(key)) !== had.key_hash) return json(req, 403, { error: 'key' });
+      const keyOk = KEY_OK.test(key) && (await sha256(key)) === had.key_hash;
+      if (!keyOk && !(await ownsRow(id, req.headers.get('X-Board-Token') || '', now))) return json(req, 403, { error: 'key' });
       await env.DB.prepare('DELETE FROM rows WHERE site = ?1 AND id = ?2').bind(site, id).run();
       return json(req, 200, { ok: true });
     }

@@ -24,7 +24,7 @@ function fakeD1(fail = false) {
       async first() { if (fail) throw new Error('down'); if (/COUNT\(\*\)/.test(sql)) return { n: [...table.values()].filter((r) => r.site === a[0]).length }; return table.get(a[0] + '|' + a[1]) || null; },
       async run() {
         if (fail) throw new Error('down');
-        if (/^INSERT/.test(sql)) { const k = a[0] + '|' + a[1], had = table.get(k); table.set(k, had ? { ...had, name: a[2], days: a[3], updated: a[5] } : { site: a[0], id: a[1], name: a[2], days: a[3], key_hash: a[4], updated: a[5] }); }
+        if (/^INSERT/.test(sql)) { const k = a[0] + '|' + a[1], had = table.get(k); table.set(k, had ? { ...had, name: a[2], days: a[3], updated: a[5], ...(/key_hash = \?5/.test(sql) ? { key_hash: a[4] } : {}) } : { site: a[0], id: a[1], name: a[2], days: a[3], key_hash: a[4], updated: a[5] }); }
         if (/^INSERT INTO hits/.test(sql)) { const k = a.join('|'), h = hits.get(k); hits.set(k, h ? { ...h, n: h.n + 1 } : { site: a[0], day: a[1], install: a[2], client: a[3], version: a[4], who: a[5], n: 1 }); return {}; }
         if (/^DELETE FROM hits/.test(sql)) { for (const [k, h] of hits) if (h.day < a[0]) hits.delete(k); return {}; }
         if (/^DELETE FROM rows WHERE updated/.test(sql)) { for (const [k, r] of table) if (r.updated < a[0]) table.delete(k); return {}; }
@@ -88,8 +88,8 @@ function fakeD1(fail = false) {
   await call('POST', '/board', { site: 'live', id: L1, name: 'Lu**e', days: { [today]: 7 }, key: k1 });
   Math.random = rnd;
   ok(![...env.DB.table.keys()].some((k) => k.includes('oooo')) && env.DB.table.has('live|' + L1), 'a row not written for 31 days is deleted; a current one stays');
-  const big = await handle(new Request('https://w.example/board', { method: 'POST', headers: { Origin: ORIGIN }, body: 'x'.repeat(3000) }), env);
-  ok(big.status === 413, `a body over 2 KB: 413 (${big.status})`);
+  const big = await handle(new Request('https://w.example/board', { method: 'POST', headers: { Origin: ORIGIN }, body: 'x'.repeat(5000) }), env);
+  ok(big.status === 413, `a body over 4 KB (room for a Firebase token): 413 (${big.status})`);
   // Delete needs the key; a missing row is fine.
   r = await call('DELETE', '/board/' + encodeURIComponent(L2) + '?site=live');
   ok(r.status === 403, 'delete without the key: 403');
@@ -145,6 +145,56 @@ function fakeD1(fail = false) {
   ok(app.status === 200 && app.headers.get('Access-Control-Allow-Origin') === 'null', `the iOS app (Origin null) may count a launch, client ios (${app.status})`);
   const ipage = await st('/stats?k=' + 'k'.repeat(48)), itxt = ipage.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   ok(/iPhone\/iPad app 1 1/.test(itxt) && /<th>iOS app<\/th>/.test(ipage.text), 'stats: the iOS app has its own row and column');
+  // A g: row made with another device's key (Luke's, stuck from 2026-11-13): the account's Firebase ID token takes it
+  // over. Tokens are signed here with a test key whose public half the stubbed key list serves.
+  {
+    const { subtle } = globalThis.crypto;
+    const kp = await subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    const other = await subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    const pub = await subtle.exportKey('jwk', kp.publicKey);
+    const realFetch = globalThis.fetch;
+    let jwkFetches = 0;
+    globalThis.fetch = async (u) => { if (String(u).includes('securetoken@system.gserviceaccount.com')) { jwkFetches++; return new Response(JSON.stringify({ keys: [{ ...pub, kid: 'k1', alg: 'RS256', use: 'sig' }] })); } return realFetch(u); };
+    const b64 = (x) => Buffer.from(typeof x === 'string' ? x : new Uint8Array(x)).toString('base64url');
+    const t = Math.floor(Date.now() / 1000);
+    const mint = async (claims = {}, { kid = 'k1', key = kp.privateKey, alg = 'RS256' } = {}) => {
+      const h = b64(JSON.stringify({ alg, kid, typ: 'JWT' })), p = b64(JSON.stringify({ iss: 'https://securetoken.google.com/typing-zen', aud: 'typing-zen', sub: 'luke-uid-0001', iat: t - 60, exp: t + 3000, ...claims }));
+      return h + '.' + p + '.' + b64(await subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(h + '.' + p)));
+    };
+    const GL = 'g:luke-uid-0001', kA = 'a'.repeat(40), kB = 'b'.repeat(40);
+    let w = await call('POST', '/board', { site: 'live', id: GL, name: 'Lu*******g', days: { [today]: 75 }, key: kA });
+    ok(w.status === 200, `takeover: the first device's row (${w.status})`);
+    w = await call('POST', '/board', { site: 'live', id: GL, name: 'Lu*******g', days: { [today]: 189 }, key: kB });
+    ok(w.status === 403, `takeover: another device's key alone is refused, as before (${w.status})`);
+    const refused = [
+      ['another account', await mint({ sub: 'someone-else' })],
+      ['expired', await mint({ iat: t - 7200, exp: t - 3600 })],
+      ['another project', await mint({ aud: 'not-typing-zen' })],
+      ['another issuer', await mint({ iss: 'https://securetoken.google.com/not-typing-zen' })],
+      ['signed by another key', await mint({}, { key: other.privateKey })],
+      ['an unknown key id', await mint({}, { kid: 'nope' })],
+      ['alg none', (await mint()).split('.').slice(0, 2).join('.').replace(/^[^.]+/, b64(JSON.stringify({ alg: 'none', kid: 'k1' }))) + '.'],
+      ['garbage', 'a.b.c'],
+    ];
+    let nRef = 0;
+    for (const [, tok] of refused) if ((await call('POST', '/board', { site: 'live', id: GL, name: 'Lu*******g', days: { [today]: 189 }, key: kB, token: tok })).status === 403) nRef++;
+    ok(nRef === refused.length, `takeover: a token that isn't this account's, valid and Google-signed is refused (${nRef}/${refused.length})`);
+    ok(env.DB.table.get('live|' + GL).days === JSON.stringify({ [today]: 75 }), 'takeover: the row untouched by refused tokens');
+    const good = await mint();
+    w = await call('POST', '/board', { site: 'live', id: GL, name: 'Lu*******g', days: { [today]: 189 }, key: kB, token: good });
+    ok(w.status === 200 && w.body.rows.some((x) => x.days[today] === 189), `takeover: the account's own token: 200, 189 words on the board (${w.status})`);
+    ok((await call('POST', '/board', { site: 'live', id: GL, name: 'Lu*******g', days: { [today]: 190 }, key: kB })).status === 200
+      && (await call('POST', '/board', { site: 'live', id: GL, name: 'Lu*******g', days: { [today]: 191 }, key: kA })).status === 403, 'takeover: the new key works alone now, the old one no longer');
+    w = await call('POST', '/board', { site: 'live', id: L1, name: 'Lu**e', days: { [today]: 9 }, key: kB, token: await mint({ sub: L1.slice(2) }) });
+    ok(w.status === 403, `takeover: never for a typed-name row (${w.status})`);
+    w = await call('DELETE', '/board/' + encodeURIComponent(GL) + '?site=live', null, { 'X-Board-Key': kA, 'X-Board-Token': await mint({ sub: 'someone-else' }) });
+    ok(w.status === 403 && env.DB.table.has('live|' + GL), `delete: wrong key and another account's token: 403 (${w.status})`);
+    w = await call('DELETE', '/board/' + encodeURIComponent(GL) + '?site=live', null, { 'X-Board-Key': '', 'X-Board-Token': good });
+    ok(w.status === 200 && !env.DB.table.has('live|' + GL), `delete: no key, the account's token: the row goes (Delete my data) (${w.status})`);
+    ok(jwkFetches === 2, `Google's key list fetched once, and again only for an unknown key id (${jwkFetches})`);
+    ok(/X-Board-Token/.test(w.headers.get('Access-Control-Allow-Headers') || ''), 'CORS allows the token header');
+    globalThis.fetch = realFetch;
+  }
   // Sign in with Apple on the website (2026-12-05): Apple's form_post comes back to the page in the fragment.
   const apple = (fields, e = env) => handle(new Request('https://w.example/apple', { method: 'POST', headers: { Origin: 'https://appleid.apple.com', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() }), e);
   const S = 'live.' + 'ab'.repeat(16);
