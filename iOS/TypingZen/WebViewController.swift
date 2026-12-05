@@ -15,6 +15,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         guard let m = message.body as? [String: Any] else { return }
         if m["google"] as? Bool == true {
             google.start(from: view.window) { [weak self] r in
+                #if DEBUG
+                NSLog("TZ google: %@", r.keys.sorted().joined(separator: ","))
+                #endif
                 self?.web.callAsyncJavaScript("window.TZGoogle && window.TZGoogle(r)", arguments: ["r": r], in: nil, in: .page) { _ in }
             }
         }
@@ -55,15 +58,31 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         view = root
     }
 
+    /* The bundled page is opened as if it came from the website (loadHTMLString with the website as its base URL;
+       nothing is downloaded): Firebase accepts Google sign-in only from the website's origin (a file page is refused,
+       "auth/permission-denied-on-the-service"), and the ranking board accepts writes from it. Storage is this app's
+       own, apart from Safari's. */
+    private static let base = URL(string: "https://trix69.github.io/typing-zen/")!
+    private var loadingPage = false
+    private func loadPage() {
+        guard let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web"),
+              let html = try? String(contentsOf: page, encoding: .utf8) else { return }
+        loadingPage = true
+        web.loadHTMLString(html, baseURL: Self.base)
+    }
     override func viewDidLoad() {
         super.viewDidLoad()
-        guard let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") else { return }
-        web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+        loadPage()
     }
 
     /* outside links (the privacy policy, e-mail) open in Safari or Mail; the page itself never navigates away */
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if loadingPage, action.targetFrame?.isMainFrame == true, action.request.url?.absoluteString == Self.base.absoluteString {
+            loadingPage = false   /* the bundled page itself */
+            decisionHandler(.allow)
+            return
+        }
         if let url = action.request.url, let s = url.scheme?.lowercased(), !["file", "about", "blob", "data"].contains(s) {
             if action.navigationType == .linkActivated || action.targetFrame == nil || action.targetFrame?.isMainFrame == true { UIApplication.shared.open(url) }
             decisionHandler(.cancel)
@@ -88,7 +107,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     #endif
 
     /* if iOS ends the web content process (memory), reload rather than show a blank screen */
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { loadPage() }   /* never reload(): that would fetch the website */
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 }

@@ -170,8 +170,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = HCJ3BKVPHS;
-				GOOGLE_CLIENT_ID = "";
-				GOOGLE_REVERSED_CLIENT_ID = "tz-google-not-set";
+				GOOGLE_CLIENT_ID = "264177378932-o7s34tlhvurjlesmlt7pvokftl5vnelh.apps.googleusercontent.com";
+				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.264177378932-o7s34tlhvurjlesmlt7pvokftl5vnelh";
 				INFOPLIST_FILE = TypingZen/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -192,8 +192,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = HCJ3BKVPHS;
-				GOOGLE_CLIENT_ID = "";
-				GOOGLE_REVERSED_CLIENT_ID = "tz-google-not-set";
+				GOOGLE_CLIENT_ID = "264177378932-o7s34tlhvurjlesmlt7pvokftl5vnelh.apps.googleusercontent.com";
+				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.264177378932-o7s34tlhvurjlesmlt7pvokftl5vnelh";
 				INFOPLIST_FILE = TypingZen/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
