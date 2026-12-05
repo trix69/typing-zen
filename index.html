@@ -7,6 +7,7 @@
 <meta name="description" content="A calm typing game for practising touch typing, spelling, word meanings and grammar.">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-itunes-app" content="app-id=6843231060">
 <script>
 // Theme, set before the page draws so the wrong one never flashes. Saved apart from progress
 // (typingZen.v1) under typingZen.theme: "light" (the default since 2026-11-01, user's request), "dark" or "auto"
@@ -381,14 +382,17 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     </div>
   </div>
 </div>
-<!-- NEW VERSION: asked when the app opens and a newer release is on the site (like Violin Toolkit's) -->
+<!-- NEW VERSION: asked when the app opens and a newer release is on the site (like Violin Toolkit's): Later | Update,
+     then the progress bar while it updates; in the iPhone/iPad app, Update opens the App Store -->
 <div class="sheet" id="updSheet" role="dialog" aria-modal="true" aria-labelledby="updTitle" aria-describedby="updMsg" hidden>
   <div class="sheet-card" id="updCard" tabindex="-1">
     <h2 id="updTitle">New version</h2>
     <p class="note" id="updMsg"></p>
-    <div class="share-actions">
-      <button type="button" class="primary" id="updNow">Update</button>
+    <p class="note upd-note" id="updNote">Your progress and settings are kept.</p>
+    <div class="upd-prog" id="updProg" hidden><div class="upd-bar" id="updBar" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="updFill"></i></div><span class="upd-pct" id="updPct" translate="no">0%</span></div>
+    <div class="upd-row">
       <button type="button" class="ghost" id="updLater">Later</button>
+      <button type="button" class="primary" id="updNow">Update</button>
     </div>
   </div>
 </div>

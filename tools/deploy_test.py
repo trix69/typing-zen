@@ -85,7 +85,8 @@ def build(out):
     extra = sorted(p for d in ("icons", "fonts", "sounds", "docs") for p in (ROOT / d).rglob("*") if p.is_file())
     stamp = hashlib.sha1(b"".join((ROOT / f).read_bytes() for f in FILES + ["manifest.webmanifest"])
                          + b"".join(p.read_bytes() for p in extra)).hexdigest()[:10]
-    (out / "version.json").write_text('{"version": "%s", "build": "%s"}\n' % (shown, stamp), encoding="utf-8")
+    appstore = (ROOT / "APPSTORE_VERSION").read_text(encoding="utf-8").strip()
+    (out / "version.json").write_text('{"version": "%s", "build": "%s", "appstore": "%s"}\n' % (shown, stamp, appstore), encoding="utf-8")
 
     html = (out / "index.html").read_text(encoding="utf-8")
     html = must(html, "<title>Typing Zen</title>", '<title>Typing Zen (Test)</title>\n<meta name="robots" content="noindex">', "<title>")

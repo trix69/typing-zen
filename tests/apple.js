@@ -99,6 +99,7 @@ function fakeDb(op, a) {
     // 1. A new Apple account, name shared: to Apple, through the Worker, back with the name filled in and locked.
     const A = await device({ uid: 'a-new', email: 'x1@privaterelay.appleid.com' });
     ok(await vis(A.p, '#appleNew') && await vis(A.p, '#googleNew'), T('website shows both Google and Apple'));
+    ok((await A.p.$eval('meta[name="apple-itunes-app"]', (m) => m.content).catch(() => '')) === 'app-id=6843231060', T('Safari banner points to the App Store app'));
     await A.p.click('#appleNew');
     ok((await A.p.innerText('#gTitle')).trim() === 'Sign in with Apple' && await vis(A.p, '#gTextApple') && !(await vis(A.p, '#gText')), T('Apple reminder first'));
     await A.p.click('#gContinue'); await A.p.waitForTimeout(1000);

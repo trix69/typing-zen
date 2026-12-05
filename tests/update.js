@@ -4,7 +4,8 @@
 const { chromium } = require('playwright');
 const base = process.argv[2], KEY = process.argv[3];
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
-const NEWER = JSON.stringify({ version: '99.0', build: 'ffffffffff' });
+const NEWER = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '1.0' });
+const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '99.1' });
 (async () => {
   const b = await chromium.launch();
   const open = async (opts = {}) => {
@@ -17,11 +18,12 @@ const NEWER = JSON.stringify({ version: '99.0', build: 'ffffffffff' });
         if (off) localStorage.setItem('typingZen.autoUpd', 'off');
       }
     }, [KEY, !!opts.off, opts.lang || 'en', !!opts.fresh]);
+    if (opts.ios) await ctx.addInitScript(() => { window.TZiOSApp = true; window.webkit = { messageHandlers: { tz: { postMessage() {} } } }; });
     const p = await ctx.newPage(), errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     let hits = 0, release;
     const gate = opts.gate ? new Promise((r) => (release = r)) : null;
-    if (opts.newer) await p.route(/version\.json/, async (r) => { hits++; if (gate) await gate; r.fulfill({ contentType: 'application/json', body: NEWER }); });
+    if (opts.newer || opts.store) await p.route(/version\.json/, async (r) => { hits++; if (gate) await gate; r.fulfill({ contentType: 'application/json', body: opts.store ? STORE : NEWER }); });
     else await p.route(/version\.json/, (r) => { hits++; r.continue(); });
     await p.goto(base);
     return { ctx, p, errs, hits: () => hits, release: () => release && release() };
@@ -174,12 +176,55 @@ const NEWER = JSON.stringify({ version: '99.0', build: 'ffffffffff' });
     await p.click('#verBtn'); await p.waitForTimeout(800);
     ok(await shown(p), T('Check again asks again'));
     if (off) {
-      await p.click('#updNow'); await p.waitForTimeout(1500);
+      await Promise.all([p.waitForNavigation({ timeout: 10000 }), p.click('#updNow')]);
       ok(/\?v=ffffffffff$/.test(p.url()), T('Update installs it: ' + p.url().replace(base, '')));
     }
     ok(!errs.length, T('no errors ' + errs.join('|')));
     await ctx.close();
   }
+  // 14. Update (user's request, 2026-12-06): the window stays with "Updating…" and a 0-100 % bar, no buttons, Esc and
+  // clicking outside don't close it, and the page reloads only once the bar is full.
+  ({ ctx, p, errs } = await open({ newer: true }));
+  await p.waitForTimeout(2500);
+  ok((await p.$$eval('.upd-row button', (bs) => bs.map((x) => x.id))).join() === 'updLater,updNow', 'Later and Update side by side, Later first');
+  ok(await p.isVisible('#updNote') && !(await p.isVisible('#updProg')), 'note shown, no bar before Update');
+  await p.evaluate(() => { window.__pcts = []; new MutationObserver(() => window.__pcts.push(document.querySelector('#updPct').textContent)).observe(document.querySelector('#updPct'), { childList: true, characterData: true, subtree: true }); addEventListener('beforeunload', () => sessionStorage.setItem('pcts', window.__pcts.join(','))); });
+  const nav = p.waitForNavigation();
+  await p.click('#updNow'); await p.waitForTimeout(150);
+  ok(await p.textContent('#updTitle') === 'Updating…' && /Version 99\.0/.test(await p.textContent('#updMsg')), 'title "Updating…", ' + await p.textContent('#updMsg'));
+  ok(await p.isVisible('#updProg') && !(await p.isVisible('#updNow')) && !(await p.isVisible('#updLater')) && !(await p.isVisible('#updNote')), 'progress bar instead of the buttons');
+  await p.keyboard.press('Escape'); await p.mouse.click(5, 5);
+  ok(await shown(p), 'Esc and clicking outside leave it open');
+  await nav;
+  const pcts = (await p.evaluate(() => sessionStorage.getItem('pcts')) || '').split(',');
+  ok(pcts[pcts.length - 1] === '100%' && pcts.length > 10, `bar counted up to 100% before the reload (${pcts.length} steps, last ${pcts[pcts.length - 1]})`);
+  ok(/\?v=ffffffffff$/.test(p.url()), 'then opens the new version');
+  await ctx.close();
+
+  // 15. Danish wording.
+  ({ ctx, p, errs } = await open({ newer: true, lang: 'da' }));
+  await p.waitForTimeout(2500);
+  ok(await p.textContent('#updNote') === 'Dine fremskridt og indstillinger bevares.', 'Danish note: ' + await p.textContent('#updNote'));
+  await ctx.close();
+
+  // 16. The iPhone/iPad app: asks only when the App Store has a newer version (version.json "appstore"), and Update
+  // opens the App Store page; Settings > Check for updates does the same.
+  ({ ctx, p, errs } = await open({ newer: true, ios: true }));
+  await p.waitForTimeout(2500);
+  ok(!(await shown(p)), 'app: a newer website but not on the App Store yet: not asked');
+  await p.click('#welcomeSettingsBtn'); await p.waitForTimeout(300);
+  await p.click('#verBtn'); await p.waitForTimeout(800);
+  ok(await p.textContent('#verMsg') === 'Up to date' && !(await shown(p)), 'app: manual check says "' + await p.textContent('#verMsg') + '"');
+  await ctx.close();
+  ({ ctx, p, errs } = await open({ store: true, ios: true }));
+  await p.waitForTimeout(2500);
+  ok(await shown(p) && await p.textContent('#updMsg') === 'Version 99.1 is on the App Store.', 'app: asked: ' + await p.textContent('#updMsg'));
+  ok(await p.textContent('#updNow') === 'Update on the App Store', 'app: button "' + await p.textContent('#updNow') + '"');
+  await p.click('#updNow'); await p.waitForTimeout(800);
+  ok(!(await shown(p)) && !(await p.isVisible('#updProg')), 'app: Update closes the window, no progress bar (the App Store updates it)');
+  ok(!errs.length, 'no errors ' + errs.join('|'));
+  await ctx.close();
+
   // 13. Up to date, and offline: the old messages, no question.
   ({ ctx, p, errs } = await open({}));
   await p.click('#welcomeSettingsBtn'); await p.waitForTimeout(300);

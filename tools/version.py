@@ -22,6 +22,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = ROOT / "VERSION"
 JSON = ROOT / "version.json"
+# The version Apple has approved for the iPhone/iPad app: set it when an App Store build is approved (the app
+# compares it with its own and offers the App Store when it is newer). Written into version.json as "appstore".
+APPSTORE = ROOT / "APPSTORE_VERSION"
 HTML = ROOT / "index.html"
 PP_DATE = "2026-12-05"  # the privacy policy's date (see the docstring)
 PP_HTML = ROOT / "docs" / "privacy.html"
@@ -54,11 +57,19 @@ def found():
     }
 
 
+def appstore():
+    return APPSTORE.read_text(encoding="utf-8").strip()
+
+
+def version_json(v):
+    return {"version": v, "appstore": appstore()}
+
+
 def write(v):
     if not re.fullmatch(r"\d+\.(0|\d\d)", v):
         sys.exit(f"'{v}' is not a version like 1.0 or 1.01")
     VERSION.write_text(v + "\n", encoding="utf-8")
-    JSON.write_text(json.dumps({"version": v}) + "\n", encoding="utf-8")
+    JSON.write_text(json.dumps(version_json(v)) + "\n", encoding="utf-8")
     html = HTML.read_text(encoding="utf-8")
     html, n = SHOWN.subn(r"\g<1>" + v + r"\g<3>", html)
     if n != 1:
@@ -111,6 +122,8 @@ def main():
         seen = found()
         if len(set(seen.values())) != 1:
             sys.exit("Versions differ: " + ", ".join(f"{k} {v}" for k, v in seen.items()))
+        if json.loads(JSON.read_text(encoding="utf-8")).get("appstore") != appstore():
+            sys.exit("version.json's appstore differs from APPSTORE_VERSION: run python3 tools/version.py set " + seen["VERSION"])
         pp = pp_found()
         if len(set(pp.values())) != 1:
             sys.exit("Privacy policy dates differ (run python3 tools/version.py pp): " + ", ".join(f"{k} {v}" for k, v in pp.items()))
