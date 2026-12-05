@@ -29,7 +29,7 @@ const sess = (date, first, again, level = 'Y4') => ({ date, game: 'spell', level
     return { h: c.height, top: c.top, bottom: c.bottom, bars, dots, label: document.querySelector('#masterChart .pt:last-child b').textContent, grid: document.querySelector('#masterChart .grid-top').textContent }; });
   ok(geo.dots.every((d, i) => Math.abs(d[0] - geo.bars[i]) < 4), `dots under the day columns (max off ${Math.max(...geo.dots.map((d, i) => Math.abs(d[0] - geo.bars[i]))).toFixed(1)}px)`);
   ok(geo.dots[0][1] > geo.dots[6][1] && Math.abs(geo.dots[0][1] - geo.bottom) < 1 && geo.dots[0][2] === 8, 'line rises; 0 sits on the baseline; dots 8px');
-  ok(geo.label === '1%' && geo.grid === '5%', `today labelled ${geo.label}, scale top ${geo.grid}`);
+  ok(geo.label === '1% (2 words)' && geo.grid === '5%', `today labelled ${geo.label}, scale top ${geo.grid}`);
   await p.screenshot({ path: 'mastery-stats.png' });
   await ctx.close();
   // R55.2: words mastered during the first of the 7 days count in "+n this week".

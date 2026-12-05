@@ -1981,7 +1981,8 @@
         const full = days[i].d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
         const said = tx(`${full}: ${pct(n)}% mastered (${n} word${n === 1 ? "" : "s"})`, `${full}: ${pct(n)}% mestret (${n} ord)`);
         return `<span class="pt" style="left:${pts[i][0]}%;top:${pts[i][1]}%" title="${said}" role="img" aria-label="${said}"><i></i>` +
-          (i === 6 ? `<b>${pct(n)}%</b>` : "") + `</span>`;
+          // Today's point with its word count too (Trix, 2026-12-05): a drop from 2 words to 0 both read "0%" otherwise.
+          (i === 6 ? `<b>${pct(n)}% ${tx(`(${n} word${n === 1 ? "" : "s"})`, `(${n} ord)`)}</b>` : "") + `</span>`;
       }).join("");
   }
 
