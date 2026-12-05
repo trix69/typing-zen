@@ -365,6 +365,7 @@ const sess = (date, first, struggled) => ({ date, game: 'spell', level: 'Year 4'
     await boardLoaded(p);
     const txt = await p.textContent('#boardBody');
     ok(/You're #\d+ of \d+/.test(txt), 'Firestore hangs: the ranking still shows (' + txt.slice(0, 40) + ')');
+    await waitFor(p, () => sum(row('g:g-luke')) === 9); // the write may land just after the board shows (the test site is slower)
     ok(sum(row('g:g-luke')) === 9, 'Firestore hangs: the row is written with this device\'s week (' + sum(row('g:g-luke')) + ')');
     hangDb = false;
     await ctx.close();
