@@ -13,7 +13,8 @@
  * Kept: those fields and the time of the last write. Not kept: IP address, user agent, referrer, cookies; nothing is
  * logged. site is "live" or "test" (the test build rewrites it), so test rounds never reach the live board.
  * Storage: D1 (one table, see schema.sql). If it is down, reads and writes answer 503 and the app says so. */
-const ORIGINS = ['https://trix69.github.io'];
+// 'null': the iPhone and iPad app, whose bundled page is a file (2026-12-05).
+const ORIGINS = ['https://trix69.github.io', 'null'];
 const SITES = ['live', 'test'];
 const ID_OK = /^(g:[A-Za-z0-9_-]{6,128}|l:[A-Za-z0-9_-]{20,64}:[A-Za-z0-9_-]{8,64})$/;
 const NAME_OK = /^[\p{L}\p{M}\p{N}' .*-]{1,40}$/u;
@@ -136,7 +137,7 @@ export async function handle(req, env, now = Date.now()) {
 // policy is accepted. id: this browser's random install id; c: "web" (a browser tab) or "pwa" (home-screen app);
 // v: the app version; u: "google" (a Google user is on this device), "typed" (only typed names), "none" (no user yet).
 // Stored per UTC day as a count; nothing else (no IP, user agent, referrer or cookies). Rows older than 400 days go.
-const CLIENTS = ['web', 'pwa'], WHO = ['google', 'typed', 'none'];
+const CLIENTS = ['web', 'pwa', 'ios'], WHO = ['google', 'typed', 'none'];
 const INSTALL_OK = /^[A-Za-z0-9_-]{24}$/, VER_OK = /^[0-9][0-9.]{0,7}(-test)?$/;
 async function hit(req, env, now) {
   const text = await req.text();
@@ -159,7 +160,7 @@ function same(a, b) { // compared without an early exit
   return d === 0;
 }
 const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-const CNAME = { web: 'Browser', pwa: 'Home-screen app' }, CCOL = { web: '#4C7EA8', pwa: '#3F8F7A' };
+const CNAME = { web: 'Browser', pwa: 'Home-screen app', ios: 'iPhone/iPad app' }, CCOL = { web: '#4C7EA8', pwa: '#3F8F7A', ios: '#B07A2E' };
 const WNAME = { google: 'Google user', typed: 'Typed name only', none: 'No user yet' };
 async function stats(url, env, now) {
   if (!env.STATS_KEY || !same(url.searchParams.get('k') || '', env.STATS_KEY)) return new Response('Not found', { status: 404 });
@@ -206,7 +207,7 @@ async function stats(url, env, now) {
     '<p class="note">Per launch: Google user = a Google-signed-in user is on the device; Typed name only = users, none with Google; No user yet = the first-visit form. A device whose kind changed in the week is counted in each.</p>';
   const verT = versions.length ? '<h2>Versions in use (last 7 days)</h2><table><tr><th>Version</th><th>Visitors</th><th>Visits</th></tr>' + versions.map((r) => `<tr><td>${esc(r.version)}</td><td>${num(r.vis)}</td><td>${num(r.visits)}</td></tr>`).join('') + '</table>' : '';
   const recent = list.slice(-14).reverse();
-  const daysT = '<h2>Daily (last 14 days)</h2><div class="wrap"><table><tr><th>Day</th><th>Visitors</th><th>Visits</th>' + CLIENTS.map((c) => `<th>${c === 'web' ? 'Browser' : 'App'}</th>`).join('') + '</tr>' +
+  const daysT = '<h2>Daily (last 14 days)</h2><div class="wrap"><table><tr><th>Day</th><th>Visitors</th><th>Visits</th>' + CLIENTS.map((c) => `<th>${{ web: 'Browser', pwa: 'Home screen', ios: 'iOS app' }[c]}</th>`).join('') + '</tr>' +
     recent.map((d) => `<tr><td>${d.slice(5)}</td><td><b>${tot(d, 'vis')}</b></td><td>${tot(d, 'visits')}</td>` + CLIENTS.map((c) => `<td>${num((days[d][c] || {}).vis)}</td>`).join('') + '</tr>').join('') + '</table></div>' +
     '<p class="note">Days are UTC. A day\'s visitors can add up to more than the total when a device used both the browser and the app.</p>';
   // The ranking board: who shares, and this week's words.

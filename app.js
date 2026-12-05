@@ -1270,6 +1270,16 @@
   // box). Android sends "Unidentified" keys, so the letter arrives in the box instead: each one is passed on as
   // a keydown, like a tap on the on-screen keyboard. The button switches between the two keyboards.
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // The iPhone and iPad app (iOS/, user's request, 2026-12-05): the same page, bundled, with window.TZiOSApp set by the
+  // app before it runs. There: Google sign-in is the app's own (Google refuses its sign-in page inside apps), updates
+  // come from the App Store, and Settings has no Home Screen steps, GitHub star or Buy me a coffee (App Store rules
+  // for payments and for children's apps).
+  const IOS_APP = window.TZiOSApp === true && !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tz);
+  if (IOS_APP) {
+    document.documentElement.classList.add("ios-app");
+    for (const id of ["installRow", "lblStar", "starLink", "lblSup", "lblUpd", "segUpd"]) { const el = document.getElementById(id); if (el) el.hidden = true; }
+    const sup = document.querySelector(".support"); if (sup) sup.hidden = true;
+  }
   const TOUCH = window.matchMedia ? matchMedia("(pointer: coarse)").matches : false;
   // Tablets (shorter side 600px or more: every iPad) start with the on-screen keyboard, as they are often used
   // with an external or Bluetooth keyboard, which a web page can't detect (user's request, 2026-10-28).
@@ -1444,7 +1454,7 @@
   (() => {
     const ua = navigator.userAgent, standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     const ios = IOS;
-    $("#installRow").hidden = standalone || window.top !== window;
+    $("#installRow").hidden = standalone || window.top !== window || IOS_APP;
     const showDev = (d) => {
       for (const b of $("#segDev").children) b.setAttribute("aria-checked", String(b.dataset.dev === d));
       $("#stepsIos").hidden = d !== "ios";
@@ -1609,6 +1619,7 @@
   }
   $("#verBtn").addEventListener("click", async () => {
     const msg = $("#verMsg");
+    if (IOS_APP) { msg.textContent = tx("Updates come from the App Store", "Opdateringer kommer fra App Store"); return; }
     msg.textContent = tx("Checking…", "Søger…");
     try {
       const live = await newerVersion();
@@ -1630,6 +1641,7 @@
   const updSheet = $("#updSheet");
   let updPending = null, updOffered = "", updLast = 0, updOpener = null;
   async function autoCheck() {
+    if (IOS_APP) return; // the App Store updates the app
     if (!autoUpd() || document.hidden || Date.now() - updLast < 6 * 3600e3) return;
     if (navigator.onLine === false) return; // offline: no request at all; tried again on the next return
     updLast = Date.now();
@@ -2259,7 +2271,19 @@
     if (!token) return { why: go.why, user: Promise.reject({ code: "popup-closed-by-user" }) };
     return { why: go.why, user: loadCloud().then((c) => c.au.signInWithCredential(c.auth, c.au.GoogleAuthProvider.credential(token))).then((r) => r.user) };
   }
+  // The app signs in with Google itself (ASWebAuthenticationSession, the app's own Google client) and hands the ID token
+  // back through window.TZGoogle({token}) or ({cancel}) / ({error}); Firebase then signs in with it, as cameBack() does.
+  function signInByApp() {
+    return new Promise((ok, no) => {
+      window.TZGoogle = (r) => {
+        window.TZGoogle = null;
+        if (r && r.token) ok(r.token); else no({ code: r && r.cancel ? "popup-closed-by-user" : "app-sign-in-failed" });
+      };
+      window.webkit.messageHandlers.tz.postMessage({ google: true });
+    }).then((token) => loadCloud().then((c) => c.au.signInWithCredential(c.auth, c.au.GoogleAuthProvider.credential(token)))).then((r) => r.user);
+  }
   async function signInGoogle(why) {
+    if (IOS_APP) return signInByApp();
     if (homeApp()) return signInByPage(why);
     const c = await loadCloud();
     const provider = new c.au.GoogleAuthProvider();
@@ -2682,7 +2706,7 @@
     const all = users(), who = all.some((u) => u.google) ? "google" : all.length ? "typed" : "none";
     // Plain text (the Worker parses it as JSON either way): a "simple" request needs no CORS preflight round trip.
     boardCall("/hit", { method: "POST", headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify({ site: BOARD_SITE, id, c: homeApp() ? "pwa" : "web", v: $("#appVersion").textContent.trim(), u: who }) });
+      body: JSON.stringify({ site: BOARD_SITE, id, c: IOS_APP ? "ios" : homeApp() ? "pwa" : "web", v: $("#appVersion").textContent.trim(), u: who }) });
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && hitAt && Date.now() - hitAt > 6 * 3600e3) countLaunch(); });
   window.addEventListener("online", () => boardRetry());

@@ -121,7 +121,7 @@ function fakeD1(fail = false) {
   await call('POST', '/hit', { site: 'test', id: I2, c: 'web', v: '1.22-test', u: 'none' });
   const H = [...env.DB.hits.values()];
   ok(H.length === 3 && H.find((h) => h.install === I1).n === 2 && Object.keys(H[0]).join() === 'site,day,install,client,version,who,n', `3 rows (one device launched twice → n 2), only site/day/install/client/version/who/n: ${JSON.stringify(H.map((h) => [h.site, h.client, h.version, h.who, h.n]))}`);
-  const badHits = [{ site: 'live', id: 'short', c: 'web', v: '1.22', u: 'none' }, { site: 'live', id: I1, c: 'ios', v: '1.22', u: 'none' }, { site: 'live', id: I1, c: 'web', v: '<b>', u: 'none' }, { site: 'live', id: I1, c: 'web', v: '1.22', u: 'admin' }, { site: 'prod', id: I1, c: 'web', v: '1.22', u: 'none' }];
+  const badHits = [{ site: 'live', id: 'short', c: 'web', v: '1.22', u: 'none' }, { site: 'live', id: I1, c: 'tablet', v: '1.22', u: 'none' }, { site: 'live', id: I1, c: 'web', v: '<b>', u: 'none' }, { site: 'live', id: I1, c: 'web', v: '1.22', u: 'admin' }, { site: 'prod', id: I1, c: 'web', v: '1.22', u: 'none' }];
   let rej = 0; for (const b of badHits) if ((await call('POST', '/hit', b)).status === 400) rej++;
   ok(rej === 5, `hit: bad id, app type, version, user kind and site all rejected (${rej}/5)`);
   // The stats page: 404 without the key, totals with it, never an id.
@@ -140,4 +140,9 @@ function fakeD1(fail = false) {
   ok(firstDay === new Date().toISOString().slice(0, 10) && firstLabel === firstDay.slice(5), `stats: the chart starts with today on the left (${firstDay}, label ${firstLabel})`);
   const tpage = await st('/stats?k=' + 'k'.repeat(48) + '&site=test');
   ok(/test site/.test(tpage.text) && /Today \(UTC\) 1 unique visitors 1 visits/.test(tpage.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')), 'stats: the test site separately (1 visitor)');
+  // The iPhone/iPad app: its bundled page is a file, so its Origin is "null" (2026-12-05).
+  const app = await handle(new Request('https://w.example/hit', { method: 'POST', headers: { Origin: 'null' }, body: JSON.stringify({ site: 'live', id: 'a'.repeat(24), c: 'ios', v: '1.23', u: 'none' }) }), env);
+  ok(app.status === 200 && app.headers.get('Access-Control-Allow-Origin') === 'null', `the iOS app (Origin null) may count a launch, client ios (${app.status})`);
+  const ipage = await st('/stats?k=' + 'k'.repeat(48)), itxt = ipage.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok(/iPhone\/iPad app 1 1/.test(itxt) && /<th>iOS app<\/th>/.test(ipage.text), 'stats: the iOS app has its own row and column');
 })();

@@ -1,0 +1,6 @@
+build/
+build-ipad/
+store/
+xcuserdata/
+.DS_Store
+TypingZen/web/index.html
