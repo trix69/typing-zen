@@ -14,7 +14,7 @@ const FAKE = {
 const key = (a) => (a.name === "[DEFAULT]" ? "fakeAuth" : "fakeAuth:" + a.name);
 const auths = {};
 export function getAuth(app) {
-  if (!auths[app.name]) { const a = { name: app.name, user: JSON.parse(localStorage.getItem(key(app)) || "null") }; Object.defineProperty(a, "currentUser", { get() { return a.user; } }); auths[app.name] = a; }
+  if (!auths[app.name]) { const a = { name: app.name, user: JSON.parse(localStorage.getItem(key(app)) || "null") }; Object.defineProperty(a, "currentUser", { get() { return a.user && Object.assign(a.user, { getIdToken: async () => "idtok-" + a.user.uid }); } }); auths[app.name] = a; }
   return auths[app.name];
 }
 const setUser = (a, u) => { a.user = u ? JSON.parse(JSON.stringify(u)) : null; if (u) localStorage.setItem(key(a), JSON.stringify(u)); else localStorage.removeItem(key(a)); return a.user; };
@@ -24,6 +24,13 @@ export async function signInWithPopup(a) { throw { code: "auth/popup-closed-by-u
 export async function signInWithCredential(a, c) { throw { code: "x" }; }
 export async function updateCurrentUser(a, u) { setUser(a, u); }
 export async function signOut(a) { setUser(a, null); }
+export class OAuthProvider { constructor(id) { this.id = id; } credential(o) { return { id: this.id, ...o }; } }
+// Apple's sheet in the app answers with token "apple:<uid>" (window.__appleUid picks the Apple ID used).
+export async function reauthenticateWithCredential(u, c) {
+  window.__reauth = (window.__reauth || []).concat(c.id + ":" + c.idToken + ":" + c.rawNonce);
+  if (c.idToken !== "apple:" + u.uid) throw { code: "auth/user-mismatch" };
+  window.__recent = true;
+}
 export async function deleteUser(u) {
   if (window.__noDelete) throw { code: "auth/requires-recent-login" };
   window.__deleted = (window.__deleted || []).concat(u.uid);
@@ -70,21 +77,27 @@ const sess = (m) => ({ date: iso(m), game: 'spell', lang: 'en', level: 'Y4', min
 (async () => {
   const b = await chromium.launch();
   const errs = [];
-  async function device({ refuse = false } = {}) {
+  async function device({ refuse = false, apple = false, app = false, sheet = 'ok', revoke = 200 } = {}) {
     // The cloud: Luke's record, 3 rounds, his ranking entry, and someone else's (which must stay).
     db = { [`${COL}/g-luke`]: { p: { year: 'Y4' }, updated: iso(10), resetAt: '' }, [`${BOARD}/g-luke`]: { name: 'L***e', days: {}, updated: iso(5) },
       [`${BOARD}/g-other`]: { name: 'O***r', days: {}, updated: iso(5) }, [`${COL}/g-other`]: { p: {}, updated: '', resetAt: '' } };
     for (const m of [30, 20, 10]) db[`${COL}/g-luke/sessions/${iso(m)}`] = { ...sess(m), up: { __ts: ++clock } };
     const ctx = await b.newContext({ viewport: { width: 1180, height: 820 } });
-    await ctx.addInitScript(([K, L, refuse]) => {
+    await ctx.addInitScript(([K, L, refuse, app, sheet]) => {
       speechSynthesis.speak = () => {};
       if (refuse) window.__noDelete = true;
+      if (app) { // the iPhone/iPad app: its Apple sheet, answered at once
+        window.TZiOSApp = true;
+        window.webkit = { messageHandlers: { tz: { postMessage(m) { if (m.apple) { window.__sheets = (window.__sheets || 0) + 1; setTimeout(() => window.TZApple(sheet === 'cancel' ? { cancel: '1' } : { token: 'apple:' + (sheet === 'other' ? 'someone-else' : L.uid), nonce: 'n0nce', name: '', code: 'c0de' })); } } } } };
+      }
       if (!sessionStorage.seeded) {
         sessionStorage.seeded = 1;
-        localStorage.setItem(K, JSON.stringify({ current: 'u1', users: { u1: { id: 'u1', name: 'Luke', year: 'Y4', bucket: 'Y4', lang: 'en', google: { uid: L.uid, email: L.email }, sessions: [] } } }));
+        localStorage.setItem(K, JSON.stringify({ current: 'u1', users: { u1: { id: 'u1', name: 'Luke', year: 'Y4', bucket: 'Y4', lang: 'en', google: { uid: L.uid, email: L.email, ...(L.apple ? { provider: 'apple' } : {}) }, sessions: [] } } }));
         localStorage.setItem('fakeAuth:u-' + L.uid, JSON.stringify(L));
       }
-    }, [KEY, LUKE, refuse]);
+    }, [KEY, { ...LUKE, apple }, refuse, app, sheet]);
+    ctx.revokes = [];
+    await ctx.route('https://identitytoolkit.googleapis.com/v2/accounts:revokeToken**', (r) => { ctx.revokes.push(JSON.parse(r.request().postData())); r.fulfill({ status: revoke, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }); });
     await ctx.exposeFunction('__fakeDb', fakeDb);
     for (const n of Object.keys(FAKE)) await ctx.route(SDK + n + '.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE[n] }));
     const p = await ctx.newPage();
@@ -155,6 +168,39 @@ const sess = (m) => ({ date: iso(m), game: 'spell', lang: 'en', level: 'Y4', min
   await p.click('#eraseBtn'); await p.click('#eraseYes'); await p.click('#eraseYes');
   for (let t = 0; t < 30 && mine().length; t++) await p.waitForTimeout(500);
   ok(mine().length === 0 && /has been deleted from Google's servers/.test(await p.textContent('#eraseAsk')), `stuck sync: still deleted, within ~9 s ("${await p.textContent('#eraseAsk')}")`);
+  await ctx.close();
+
+  // 5. An Apple user in the iPhone/iPad app (App Store rule 5.1.1(v), 2026-12-05): Apple's sheet once more, then the
+  // Apple sign-in is cancelled with its code (Firebase's revokeToken), then everything goes as for Google.
+  ({ ctx, p } = await device({ apple: true, app: true }));
+  ok(/Delete my synced data/.test(await p.innerText('#eraseBtn')), `Apple: "${await p.innerText('#eraseBtn')}"`);
+  await p.click('#eraseBtn'); await p.click('#eraseYes'); await p.click('#eraseYes'); await p.waitForTimeout(1500);
+  const rv = ctx.revokes[0] || {};
+  ok((await p.evaluate(() => window.__sheets)) === 1 && JSON.stringify(await p.evaluate(() => window.__reauth)) === '["apple.com:apple:g-luke:n0nce"]', 'Apple: the sheet once, the account signed in afresh with it');
+  ok(ctx.revokes.length === 1 && rv.providerId === 'apple.com' && rv.tokenType === 'CODE' && rv.token === 'c0de' && rv.idToken === 'idtok-g-luke', `Apple sign-in cancelled with the code: ${JSON.stringify(rv)}`);
+  ok(mine().length === 0 && JSON.stringify(await p.evaluate(() => window.__deleted)) === '["g-luke"]', 'Apple: everything deleted, the account too');
+  ok(/Sign in with Apple has been cancelled too/.test(await p.textContent('#eraseAsk')), `Apple: told so ("${await p.textContent('#eraseAsk')}")`);
+  await ctx.close();
+  // 5b. The sheet closed: nothing deleted, no message.
+  ({ ctx, p } = await device({ apple: true, app: true, sheet: 'cancel' }));
+  const nA = mine().length;
+  await p.click('#eraseBtn'); await p.click('#eraseYes'); await p.click('#eraseYes'); await p.waitForTimeout(1200);
+  ok(mine().length === nA && !ctx.revokes.length && (await users(p)).length === 1 && !(await p.isVisible('#eraseConfirm')), `Apple sheet closed: nothing deleted (${nA}), Luke still here`);
+  await ctx.close();
+  // 5c. Another Apple ID in the sheet: refused, nothing deleted, told why.
+  ({ ctx, p } = await device({ apple: true, app: true, sheet: 'other' }));
+  await p.click('#eraseBtn'); await p.click('#eraseYes'); await p.click('#eraseYes'); await p.waitForTimeout(1200);
+  ok(mine().length === nA && !ctx.revokes.length && /different Apple ID/.test(await p.textContent('#syncNote')), `another Apple ID: nothing deleted ("${await p.textContent('#syncNote')}")`);
+  await ctx.close();
+  // 5d. Firebase couldn't cancel it: the data still goes, and the user is told where to stop it.
+  ({ ctx, p } = await device({ apple: true, app: true, revoke: 400 }));
+  await p.click('#eraseBtn'); await p.click('#eraseYes'); await p.click('#eraseYes'); await p.waitForTimeout(1500);
+  ok(mine().length === 0 && /Sign-In & Security → Sign in with Apple → Typing Zen → Stop Using/.test(await p.textContent('#eraseAsk')), `cancel refused: deleted, and where to stop it ("${(await p.textContent('#eraseAsk')).slice(-90)}")`);
+  await ctx.close();
+  // 5e. On the website: no sheet; deleted, and where to stop Sign in with Apple.
+  ({ ctx, p } = await device({ apple: true }));
+  await p.click('#eraseBtn'); await p.click('#eraseYes'); await p.click('#eraseYes'); await p.waitForTimeout(1500);
+  ok(mine().length === 0 && !ctx.revokes.length && !(await p.evaluate(() => window.__sheets)) && /account\.apple\.com/.test(await p.textContent('#eraseAsk')), 'website: deleted, with where to stop Sign in with Apple');
   await ctx.close();
 
   // 4. A typed-name user has no such button.

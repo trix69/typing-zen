@@ -222,7 +222,9 @@ final class AppleSignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthoriz
         guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
               let data = cred.identityToken, let token = String(data: data, encoding: .utf8) else { finish(["error": "no-token"]); return }
         let name = [cred.fullName?.givenName, cred.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
-        finish(["token": token, "nonce": nonce, "name": name])
+        /* the one-time authorization code: Firebase uses it to cancel Sign in with Apple when the account is deleted */
+        let code = cred.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        finish(["token": token, "nonce": nonce, "name": name, "code": code])
     }
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         if let e = error as? ASAuthorizationError, e.code == .canceled { finish(["cancel": "1"]) } else { finish(["error": "failed"]) }
