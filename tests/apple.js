@@ -107,7 +107,7 @@ function fakeDb(op, a) {
     const q = A.ctx.apple[0] || {};
     ok(A.ctx.apple.length === 1 && q.client_id === 'io.github.trix69.typingzen.web' && q.redirect_uri === WORKER + '/apple'
       && q.response_mode === 'form_post' && q.response_type === 'code id_token' && q.scope === 'name email', T(`Apple request ${JSON.stringify(q)}`));
-    ok(/^live\.[0-9a-f]{32}$/.test(q.state) && /^[0-9a-f]{64}$/.test(q.nonce), T('state and hashed nonce'));
+    ok(/^(live|test)\.[0-9a-f]{32}$/.test(q.state) && /^[0-9a-f]{64}$/.test(q.nonce), T('state and hashed nonce'));
     ok(A.ctx.back[0] && A.ctx.back[0].status === 303 && /^https:\/\/trix69\.github\.io\/typing-zen(-test)?\/#apple=1&/.test(A.ctx.back[0].loc), T(`Worker sends it back to the live page (${A.ctx.back[0] && A.ctx.back[0].loc.slice(0, 50)})`));
     ok((await A.p.inputValue('#newName')) === 'Lucy Apple' && await A.p.$eval('#newName', (e) => e.readOnly), T(`name from Apple, locked: "${await A.p.inputValue('#newName')}"`));
     ok(/Apple ID/.test(await A.p.textContent('#googleAsText')), T(`"${await A.p.textContent('#googleAsText')}"`));
