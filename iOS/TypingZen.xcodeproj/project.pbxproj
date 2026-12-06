@@ -178,7 +178,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.23;
+				MARKETING_VERSION = 1.24;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.trix69.typingzen;
 				PRODUCT_NAME = TypingZen;
 				SWIFT_VERSION = 5.0;
@@ -201,7 +201,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.23;
+				MARKETING_VERSION = 1.24;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.trix69.typingzen;
 				PRODUCT_NAME = TypingZen;
 				SWIFT_VERSION = 5.0;
