@@ -18,12 +18,21 @@ const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '
         if (off) localStorage.setItem('typingZen.autoUpd', 'off');
       }
     }, [KEY, !!opts.off, opts.lang || 'en', !!opts.fresh]);
-    if (opts.ios) await ctx.addInitScript(() => { window.TZiOSApp = true; window.webkit = { messageHandlers: { tz: { postMessage() {} } } }; });
+    // The app: answers {storeVersion} like the Swift lookup with opts.apple ('' = lookup failed; 'silent' = an old
+    // build that ignores the message), and records what it was asked.
+    if (opts.ios) await ctx.addInitScript((apple) => {
+      window.TZiOSApp = true; window.__asked = [];
+      window.webkit = { messageHandlers: { tz: { postMessage(m) {
+        window.__asked.push(m);
+        if (m && 'storeVersion' in m && apple !== 'silent') setTimeout(() => window.TZStoreVersion && window.TZStoreVersion(apple), 50);
+      } } } };
+    }, opts.apple === undefined ? '' : opts.apple);
     const p = await ctx.newPage(), errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     let hits = 0, release;
     const gate = opts.gate ? new Promise((r) => (release = r)) : null;
-    if (opts.newer || opts.store) await p.route(/version\.json/, async (r) => { hits++; if (gate) await gate; r.fulfill({ contentType: 'application/json', body: opts.store ? STORE : NEWER }); });
+    if (opts.down) await p.route(/version\.json/, (r) => { hits++; r.abort(); });
+    else if (opts.newer || opts.store) await p.route(/version\.json/, async (r) => { hits++; if (gate) await gate; r.fulfill({ contentType: 'application/json', body: opts.store ? STORE : NEWER }); });
     else await p.route(/version\.json/, (r) => { hits++; r.continue(); });
     await p.goto(base);
     return { ctx, p, errs, hits: () => hits, release: () => release && release() };
@@ -223,6 +232,28 @@ const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '
   await p.click('#updNow'); await p.waitForTimeout(800);
   ok(!(await shown(p)) && !(await p.isVisible('#updProg')), 'app: Update closes the window, no progress bar (the App Store updates it)');
   ok(!errs.length, 'no errors ' + errs.join('|'));
+  ok(JSON.stringify(await p.evaluate(() => window.__asked.find((m) => 'storeVersion' in m))) === '{"storeVersion":"6843231060"}', 'app: asked Apple about Typing Zen (id 6843231060)');
+  await ctx.close();
+
+  // 17. Apple's lookup (2026-12-07, like Violin Toolkit's): the higher of Apple's answer and version.json's wins.
+  const appAsk = async (opts, want, what) => {
+    ({ ctx, p, errs } = await open({ ios: true, ...opts }));
+    await p.waitForTimeout(opts.wait || 2500);
+    const m = (await shown(p)) ? await p.textContent('#updMsg') : null;
+    ok(m === (want ? `Version ${want} is on the App Store.` : null), `app: ${what}: ${m || 'not asked'}`);
+    ok(!errs.length, 'no errors ' + errs.join('|'));
+    await ctx.close();
+  };
+  await appAsk({ newer: true, apple: '99.2' }, '99.2', 'Apple has 99.2, version.json still 1.0');
+  await appAsk({ store: true, apple: '1.0' }, '99.1', 'Apple lags (1.0), version.json says 99.1');
+  await appAsk({ store: true, apple: '99.3' }, '99.3', 'both newer: the higher (Apple 99.3, site 99.1)');
+  await appAsk({ down: true, apple: '99.2' }, '99.2', 'site unreachable, Apple 99.2');
+  await appAsk({ newer: true, apple: '1.0' }, null, 'Apple and site both older');
+  await appAsk({ store: true, apple: 'silent', wait: 14500 }, '99.1', 'a build without the lookup: version.json after 12 s');
+  ({ ctx, p, errs } = await open({ ios: true, down: true, apple: '' }));
+  await p.click('#welcomeSettingsBtn'); await p.waitForTimeout(300);
+  await p.click('#verBtn'); await p.waitForTimeout(1500);
+  ok(/Can't check/.test(await p.textContent('#verMsg')) && !(await shown(p)), 'app: nothing answers: "' + await p.textContent('#verMsg') + '"');
   await ctx.close();
 
   // 13. Up to date, and offline: the old messages, no question.

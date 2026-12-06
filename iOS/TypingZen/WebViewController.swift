@@ -14,6 +14,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     /* messages from the page: {google: true} signs in with Google and answers window.TZGoogle({token} | {cancel} | {error}) */
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let m = message.body as? [String: Any] else { return }
+        if let id = m["storeVersion"] as? String { storeVersion(id); return }
         if m["apple"] as? Bool == true {
             apple.start(from: view.window) { [weak self] r in
                 #if DEBUG
@@ -31,6 +32,25 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                 self?.web.callAsyncJavaScript("window.TZGoogle && window.TZGoogle(r)", arguments: ["r": r], in: nil, in: .page) { _ in }
             }
         }
+    }
+
+    /* Check for updates (like Violin Toolkit's): the version the App Store offers now, from Apple's lookup service
+       (the page cannot read it: no CORS). &t= changes every 10 minutes, past Apple's CDN, which kept Violin Toolkit's
+       old answer for hours. The answer goes back as TZStoreVersion("1.25"), or "" when the lookup failed; the page
+       also reads version.json's "appstore" and takes the higher (the lookup can lag a day after approval). */
+    private func storeVersion(_ id: String) {
+        let reply: (String) -> Void = { [weak self] v in
+            DispatchQueue.main.async { self?.web.callAsyncJavaScript("window.TZStoreVersion && window.TZStoreVersion(v)", arguments: ["v": v], in: nil, in: .page) { _ in } }
+        }
+        guard !id.isEmpty, id.allSatisfy(\.isNumber),
+              let url = URL(string: "https://itunes.apple.com/lookup?id=" + id + "&t=" + String(Int(Date().timeIntervalSince1970 / 600))) else { reply(""); return }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        URLSession.shared.dataTask(with: req) { data, _, _ in
+            guard let data = data, let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let r = (o["results"] as? [[String: Any]])?.first, let v = r["version"] as? String else { reply(""); return }
+            reply(v)
+        }.resume()
     }
 
     private let bg = UIColor { $0.userInterfaceStyle == .dark
