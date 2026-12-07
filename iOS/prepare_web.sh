@@ -15,4 +15,16 @@ python3 "$ROOT/tools/bundle.py" "$BODY" >/dev/null
   printf '</body>\n</html>\n'
 } > "$OUT"
 rm -f "$BODY"
+# The version the page shows and compares with the App Store is the app's own (MARKETING_VERSION), as Violin
+# Toolkit's: a TestFlight build made before the website's release says the same as the app (user's request, 2026-12-08).
+python3 -I - "$OUT" "$HERE/TypingZen.xcodeproj/project.pbxproj" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p, encoding='utf-8').read()
+vs = set(re.findall(r'MARKETING_VERSION = ([0-9.]+);', open(sys.argv[2], encoding='utf-8').read()))
+if len(vs) != 1: raise SystemExit('MARKETING_VERSION should be one version, found %s' % sorted(vs))
+v = vs.pop()
+s, n = re.subn(r'(<span id="appVersion">)[^<]*(</span>)', lambda m: m.group(1) + v + m.group(2), s)
+if n != 1: raise SystemExit('#appVersion should appear once, found %d' % n)
+open(p, 'w', encoding='utf-8').write(s); print('app version %s' % v)
+PY
 echo "Wrote $OUT ($(($(wc -c < "$OUT") / 1024)) KB)"

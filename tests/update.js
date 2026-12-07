@@ -229,7 +229,7 @@ const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '
   await ctx.close();
   ({ ctx, p, errs } = await open({ store: true, ios: true }));
   await p.waitForTimeout(2500);
-  ok(await shown(p) && await p.textContent('#updMsg') === 'Version 99.1 is on the App Store.', 'app: asked: ' + await p.textContent('#updMsg'));
+  ok(await shown(p) && await p.textContent('#updMsg') === 'Version 99.1 is available.', 'app: asked: ' + await p.textContent('#updMsg'));
   ok(await p.textContent('#updNow') === 'Update on the App Store', 'app: button "' + await p.textContent('#updNow') + '"');
   await p.click('#updNow'); await p.waitForTimeout(800);
   ok(!(await shown(p)) && !(await p.isVisible('#updProg')), 'app: Update closes the window, no progress bar (the App Store updates it)');
@@ -242,7 +242,7 @@ const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '
     ({ ctx, p, errs } = await open({ ios: true, ...opts }));
     await p.waitForTimeout(opts.wait || 2500);
     const m = (await shown(p)) ? await p.textContent('#updMsg') : null;
-    ok(m === (want ? `Version ${want} is on the App Store.` : null), `app: ${what}: ${m || 'not asked'}`);
+    ok(m === (want ? `Version ${want} is available.` : null), `app: ${what}: ${m || 'not asked'}`);
     ok(!errs.length, 'no errors ' + errs.join('|'));
     await ctx.close();
   };
@@ -266,7 +266,8 @@ const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '
   await p.click('#welcomeSettingsBtn'); await p.waitForTimeout(1900);
   await p.click('#verBtn'); await p.waitForTimeout(4000);
   const asks = await p.evaluate(() => window.__asked.filter((m) => 'storeVersion' in m).length);
-  ok(asks === 2 && await shown(p) && await p.textContent('#updMsg') === 'Version 99.1 is on the App Store.', `app: two asks (${asks}), one window`);
+  ok(asks === 2 && await shown(p) && await p.textContent('#updMsg') === 'Version 99.1 is available.', `app: two asks (${asks}), one window`);
+  ok(await p.textContent('#verMsg') === 'Version 99.1 available', 'app: Check for updates says "' + await p.textContent('#verMsg') + '" (Violin Toolkit\'s wording)');
   await p.click('#updLater'); await p.waitForTimeout(10000);
   ok(!(await shown(p)), 'app: after Later, the first ask finishing does not ask again');
   ok(!errs.length, 'no errors ' + errs.join('|'));
