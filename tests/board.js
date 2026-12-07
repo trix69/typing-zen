@@ -408,6 +408,23 @@ const sess = (date, first, struggled) => ({ date, game: 'spell', level: 'Year 4'
   ok(sum(row('g:g-luke')) === 10 && row('g:g-luke').key_hash !== 'from-another-device' && tokensMinted > minted0,
     `another device's row: taken over with the account's token, 10 words on the board (${sum(row('g:g-luke'))}, tokens ${tokensMinted - minted0})`);
   await ctx.close();
+  // 9c. The same row, deleted while the Worker can't be reached (Hermes R96.1): the wait keeps the account, so the
+  // retry sends a fresh token with this device's (wrong) key and the row goes, instead of being given up on a 403.
+  seed(); forget();
+  table.set(`${SITE}|g:g-luke`, { site: SITE, id: 'g:g-luke', name: 'Lu********h', days: JSON.stringify({ [iso(1)]: 3 }), key_hash: 'from-another-device', updated: Date.now() });
+  ({ ctx, p } = await signedIn('C3', { share: true, boardKey: 'c'.repeat(40) }));
+  workerDown = true;
+  if (await vis(p, '#continueBtn')) { await p.click('#continueBtn'); await p.clock.runFor(600); }
+  await p.click('#settingsBtn'); await p.clock.runFor(300);
+  await p.click('#clearBtn'); await p.click('#clearYes'); await p.click('#clearYes'); await p.clock.runFor(300);
+  await waitFor(p, () => false);
+  const gone = (await store(p)).boardGone || [];
+  ok(!!row('g:g-luke') && gone.length === 1 && gone[0].uid === 'g-luke', `Worker down: the delete waits, with the account (${JSON.stringify(gone.map((g) => ({ id: g.id, uid: g.uid })))})`);
+  workerDown = false;
+  await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  await waitFor(p, () => !row('g:g-luke'));
+  ok(!row('g:g-luke') && !((await store(p)).boardGone || []).length, 'back online: another device\'s row is deleted with the token, nothing left waiting');
+  await ctx.close();
   // 10. The stats card: loading line, the 2 s Done, and it writes the row (synced first).
   seed(); forget();
   ({ ctx, p } = await signedIn('H', { share: true }));

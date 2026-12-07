@@ -191,7 +191,7 @@ export async function handle(req, env, now = Date.now()) {
 
 // ---- Launch counts (Trix, 2026-11-13). POST /hit {site, id, c, v, u}: one launch while online, after the privacy
 // policy is accepted. id: this browser's random install id; c: "web" (a browser tab) or "pwa" (home-screen app);
-// v: the app version; u: "google" (a Google user is on this device), "typed" (only typed names), "none" (no user yet).
+// v: the app version; u: "google" (a user signed in with Google or Apple is on this device; the stored value keeps its old name), "typed" (only typed names), "none" (no user yet).
 // Stored per UTC day as a count; nothing else (no IP, user agent, referrer or cookies). Rows older than 400 days go.
 const CLIENTS = ['web', 'pwa', 'ios'], WHO = ['google', 'typed', 'none'];
 const INSTALL_OK = /^[A-Za-z0-9_-]{24}$/, VER_OK = /^[0-9][0-9.]{0,7}(-test)?$/;
@@ -217,7 +217,7 @@ function same(a, b) { // compared without an early exit
 }
 const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 const CNAME = { web: 'Browser', pwa: 'Home-screen app', ios: 'iPhone/iPad app' }, CCOL = { web: '#4C7EA8', pwa: '#3F8F7A', ios: '#B07A2E' };
-const WNAME = { google: 'Google user', typed: 'Typed name only', none: 'No user yet' };
+const WNAME = { google: 'Signed-in user', typed: 'Typed name only', none: 'No user yet' };
 async function stats(url, env, now) {
   if (!env.STATS_KEY || !same(url.searchParams.get('k') || '', env.STATS_KEY)) return new Response('Not found', { status: 404 });
   const site = url.searchParams.get('site') === 'test' ? 'test' : 'live';
@@ -260,7 +260,7 @@ async function stats(url, env, now) {
   const mw = by(who, 'who');
   const whoT = '<h2>Signed in or not (last 7 days)</h2><table><tr><th>On the device</th><th>Visitors</th><th>Visits</th></tr>' +
     WHO.map((w) => `<tr><td>${WNAME[w]}</td><td>${num((mw[w] || {}).vis)}</td><td>${num((mw[w] || {}).visits)}</td></tr>`).join('') + '</table>' +
-    '<p class="note">Per launch: Google user = a Google-signed-in user is on the device; Typed name only = users, none with Google; No user yet = the first-visit form. A device whose kind changed in the week is counted in each.</p>';
+    '<p class="note">Per launch: Signed-in user = a user signed in with Google or Apple is on the device; Typed name only = users, none signed in; No user yet = the first-visit form. A device whose kind changed in the week is counted in each.</p>';
   const verT = versions.length ? '<h2>Versions in use (last 7 days)</h2><table><tr><th>Version</th><th>Visitors</th><th>Visits</th></tr>' + versions.map((r) => `<tr><td>${esc(r.version)}</td><td>${num(r.vis)}</td><td>${num(r.visits)}</td></tr>`).join('') + '</table>' : '';
   const recent = list.slice(-14).reverse();
   const daysT = '<h2>Daily (last 14 days)</h2><div class="wrap"><table><tr><th>Day</th><th>Visitors</th><th>Visits</th>' + CLIENTS.map((c) => `<th>${{ web: 'Browser', pwa: 'Home screen', ios: 'iOS app' }[c]}</th>`).join('') + '</tr>' +

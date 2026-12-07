@@ -20,19 +20,20 @@ const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '
     }, [KEY, !!opts.off, opts.lang || 'en', !!opts.fresh]);
     // The app: answers {storeVersion} like the Swift lookup with opts.apple ('' = lookup failed; 'silent' = an old
     // build that ignores the message), and records what it was asked.
-    if (opts.ios) await ctx.addInitScript((apple) => {
+    if (opts.ios) await ctx.addInitScript(([apple, slow]) => {
       window.TZiOSApp = true; window.__asked = [];
       window.webkit = { messageHandlers: { tz: { postMessage(m) {
         window.__asked.push(m);
-        if (m && 'storeVersion' in m && apple !== 'silent') setTimeout(() => window.TZStoreVersion && window.TZStoreVersion(apple), 50);
+        if (m && 'storeVersion' in m && apple !== 'silent') setTimeout(() => window.TZStoreVersion && window.TZStoreVersion(apple), slow || 50);
       } } } };
-    }, opts.apple === undefined ? '' : opts.apple);
+    }, [opts.apple === undefined ? '' : opts.apple, opts.slow || 0]);
+    if (opts.ver) await ctx.addInitScript((v) => document.addEventListener('DOMContentLoaded', () => { document.querySelector('#appVersion').textContent = v; }), opts.ver);
     const p = await ctx.newPage(), errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     let hits = 0, release;
     const gate = opts.gate ? new Promise((r) => (release = r)) : null;
     if (opts.down) await p.route(/version\.json/, (r) => { hits++; r.abort(); });
-    else if (opts.newer || opts.store) await p.route(/version\.json/, async (r) => { hits++; if (gate) await gate; r.fulfill({ contentType: 'application/json', body: opts.store ? STORE : NEWER }); });
+    else if (opts.newer || opts.store || opts.json) await p.route(/version\.json/, async (r) => { hits++; if (gate) await gate; r.fulfill({ contentType: 'application/json', body: opts.json ? JSON.stringify(opts.json) : opts.store ? STORE : NEWER }); });
     else await p.route(/version\.json/, (r) => { hits++; r.continue(); });
     await p.goto(base);
     return { ctx, p, errs, hits: () => hits, release: () => release && release() };
@@ -214,6 +215,7 @@ const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '
   ({ ctx, p, errs } = await open({ newer: true, lang: 'da' }));
   await p.waitForTimeout(2500);
   ok(await p.textContent('#updNote') === 'Dine fremskridt og indstillinger bevares.', 'Danish note: ' + await p.textContent('#updNote'));
+  ok(await p.getAttribute('#updBar', 'aria-label') === 'Opdaterer', 'Danish progress bar label: ' + await p.getAttribute('#updBar', 'aria-label'));
   await ctx.close();
 
   // 16. The iPhone/iPad app: asks only when the App Store has a newer version (version.json "appstore"), and Update
@@ -254,6 +256,20 @@ const STORE = JSON.stringify({ version: '99.0', build: 'ffffffffff', appstore: '
   await p.click('#welcomeSettingsBtn'); await p.waitForTimeout(300);
   await p.click('#verBtn'); await p.waitForTimeout(1500);
   ok(/Can't check/.test(await p.textContent('#verMsg')) && !(await shown(p)), 'app: nothing answers: "' + await p.textContent('#verMsg') + '"');
+  await ctx.close();
+
+  // 18. A test build's own version "1.24-test" is 1.24, not 1.0 (Hermes R99.1): an older App Store version is not offered.
+  await appAsk({ ver: '1.24-test', json: { version: '1.24-test', appstore: '1.23' }, apple: '1.23' }, null, '1.24-test page, App Store 1.23');
+  await appAsk({ ver: '1.24-test', json: { version: '1.24-test', appstore: '1.25' }, apple: '' }, '1.25', '1.24-test page, App Store 1.25');
+  // Two asks at once (the automatic one and Check for updates, Apple answering after 3 s): both finish (R103).
+  ({ ctx, p, errs } = await open({ ios: true, store: true, apple: '99.1', slow: 3000 }));
+  await p.click('#welcomeSettingsBtn'); await p.waitForTimeout(1900);
+  await p.click('#verBtn'); await p.waitForTimeout(4000);
+  const asks = await p.evaluate(() => window.__asked.filter((m) => 'storeVersion' in m).length);
+  ok(asks === 2 && await shown(p) && await p.textContent('#updMsg') === 'Version 99.1 is on the App Store.', `app: two asks (${asks}), one window`);
+  await p.click('#updLater'); await p.waitForTimeout(10000);
+  ok(!(await shown(p)), 'app: after Later, the first ask finishing does not ask again');
+  ok(!errs.length, 'no errors ' + errs.join('|'));
   await ctx.close();
 
   // 13. Up to date, and offline: the old messages, no question.

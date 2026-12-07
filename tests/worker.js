@@ -133,7 +133,7 @@ function fakeD1(fail = false) {
   const page = await st('/stats?k=' + 'k'.repeat(48));
   const cardsTxt = page.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   ok(page.status === 200 && /Today \(UTC\) 2 unique visitors 3 visits/.test(cardsTxt), 'stats: today 2 unique visitors, 3 visits: ' + (cardsTxt.match(/Today \(UTC\)[^L]*/) || [''])[0].trim());
-  ok(/Google user 1 2/.test(cardsTxt) && /Typed name only 1 1/.test(cardsTxt) && /1\.22 1 2/.test(cardsTxt), 'stats: signed in or not, and versions');
+  ok(/Signed-in user 1 2/.test(cardsTxt) && /Typed name only 1 1/.test(cardsTxt) && /1\.22 1 2/.test(cardsTxt), 'stats: signed in or not, and versions');
   ok(/rows on the board/.test(cardsTxt) && /1 Google · 1 typed name/.test(cardsTxt), 'stats: the board block (1 Google row, 1 typed-name row left from above)');
   ok(!page.text.includes(I1) && !page.text.includes(I2) && !page.text.includes(G) && !page.text.includes(L1), 'stats: no install id or board id anywhere on the page');
   const firstDay = (page.text.match(/<svg[^>]*>.*?<title>(\d{4}-\d\d-\d\d)/s) || [])[1], firstLabel = (page.text.match(/<svg[\s\S]*?<text[^>]*>([\d-]+)</) || [])[1];

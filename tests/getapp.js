@@ -38,6 +38,12 @@ const UA = {
       ok(a.href === 'https://apps.apple.com/app/id6843231060' && a.target === '_blank' && a.row, `${ua}: App Store link in the today row (${a.href})`);
       const sb = await p.$eval('#statsBtn', (el) => el.getBoundingClientRect().height);
       ok(Math.abs(a.h - sb) <= 2, `${ua}: same height as View stats (${a.h.toFixed(1)} / ${sb.toFixed(1)})`);
+      if (!lang) { // the keyboard focus ring is the app's 3px accent, as View stats' (Hermes R101.1)
+        await p.focus('#statsBtn'); await p.keyboard.press('Tab');
+        const ring = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('#getApp'));
+          return { id: document.activeElement.id, a: c.outlineStyle + ' ' + c.outlineWidth + ' ' + c.outlineColor }; });
+        ok(ring.id === 'getApp' && /^solid 3px/.test(ring.a), `${ua}: focus ring "${ring.a}"`);
+      }
     }
     ok(!errs.length, `${ua}: no errors ${errs.join('|')}`);
     await ctx.close();

@@ -26,7 +26,7 @@ JSON = ROOT / "version.json"
 # compares it with its own and offers the App Store when it is newer). Written into version.json as "appstore".
 APPSTORE = ROOT / "APPSTORE_VERSION"
 HTML = ROOT / "index.html"
-PP_DATE = "2026-12-05"  # the privacy policy's date (see the docstring)
+PP_DATE = "2026-12-07"  # the privacy policy's date (see the docstring)
 PP_HTML = ROOT / "docs" / "privacy.html"
 PP_JSON = ROOT / "docs" / "privacy-version.json"
 # Where the date is written: the policy's meta tag and its visible date line, and <html data-pp> in index.html.

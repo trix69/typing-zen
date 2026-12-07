@@ -129,7 +129,20 @@ function fakeDb(op, a) {
     await B.p.fill('#newName', 'Kim'); await B.p.click('#newYear button[data-year="Y2"]'); await B.p.click('#newForm [type=submit]'); await B.p.waitForTimeout(4000);
     const sb = await B.p.evaluate((K) => JSON.parse(localStorage.getItem(K)), KEY); const ub = sb.users[sb.current] || {};
     ok(await vis(B.p, '#home') && ub.name === 'Kim' && ub.google && ub.google.uid === 'a-hid', T(`typed name kept with the Apple account (${ub.name})`));
+    ok(await B.p.evaluate(() => window.__named) === 'Kim', T('the typed name becomes the account\'s name (Hermes R95.1)'));
     await B.ctx.close();
+    // 2b. Another device, the account saved but nameless (typed before 1.25; the fake forgets names): the name is
+    // asked for, not taken from the relay address, and the saved year comes with it.
+    ok(!!db[`${COL}/a-hid`], T('the account is saved'));
+    const B2 = await device({ uid: 'a-hid', email: 'x2@privaterelay.appleid.com' }, 'noname');
+    await start(B2);
+    ok(await vis(B2.p, '#newName') && !(await B2.p.$eval('#newName', (e) => e.readOnly)) && (await B2.p.inputValue('#newName')) === ''
+      && await B2.p.getAttribute('#newYear button[data-year="Y2"]', 'aria-checked') === 'true', T('second device: name asked, saved year chosen'));
+    await B2.p.fill('#newName', 'Kim'); await B2.p.click('#newForm [type=submit]'); await B2.p.waitForTimeout(3000);
+    const sb2 = await B2.p.evaluate((K) => JSON.parse(localStorage.getItem(K)), KEY); const ub2 = sb2.users[sb2.current] || {};
+    ok(await vis(B2.p, '#home') && ub2.name === 'Kim' && ub2.year === 'Y2' && ub2.google && ub2.google.uid === 'a-hid' && Object.keys(sb2.users).length === 1,
+      T(`second device: "${ub2.name}", ${ub2.year}, one user`));
+    await B2.ctx.close();
 
     // 3. Cancelled at Apple: back on the form, no error, nobody signed in.
     const C = await device({ uid: 'a-x' }, 'cancel');
