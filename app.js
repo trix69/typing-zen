@@ -1445,8 +1445,8 @@
     // One button per entry in LENGTHS, so the test build's extra 5-minute choice needs no change to index.html.
     $("#lenChoices").innerHTML = Object.entries(LENGTHS).map(([id, m]) =>
       `<button type="button" class="primary" data-length="${id}">${tx(`${m} minute${m === 1 ? "" : "s"}`, `${m} minut${m === 1 ? "" : "ter"}`)}</button>`).join("");
-    $("#segSound").innerHTML = SWITCH_LOOK.map(([id, en, enHow, da, daHow, colour, extra]) => {
-      const name = tx(en, da), how = tx(enHow, daHow);
+    $("#segSound").innerHTML = SWITCH_LOOK.map(([id, nameKey, howKey, colour, extra]) => {
+      const name = t(nameKey), how = t(howKey);
       return `<button type="button" role="radio" aria-checked="false" data-sound="${id}" aria-label="${name}" title="${name}: ${how}">${switchPicture(colour, extra)}</button>`;
     }).join("");
   }
@@ -1532,10 +1532,9 @@
     $("#clearAsk").textContent = step === 1 ? (profile.google
       ? tx(`Clear all stars, best speed, tricky words and history for ${profile.name}, on every device signed in with this ${acctOf(profile.google)} account?`,
         `Slet alle stjerner, bedste fart, svære ord og historik for ${profile.name} på alle enheder, der er logget ind med denne ${acctOf(profile.google)}-konto?`)
-      : tx(`Clear all stars, best speed, tricky words and history for ${profile.name}?`,
-        `Slet alle stjerner, bedste fart, svære ord og historik for ${profile.name}?`))
+      : t("tz.settings.clearallstars.text", { name: profile.name }))
       : t("tz.common.aresure.text");
-    $("#clearYes").textContent = step === 1 ? tx("Yes, clear", "Ja, slet") : tx("Yes, clear everything", "Ja, slet alt");
+    $("#clearYes").textContent = step === 1 ? t("tz.settings.yesclear.text") : t("tz.settings.yescleareverything.text");
     $("#clearYes").dataset.step = step;
     $("#clearYes").focus();
   }
@@ -1572,8 +1571,7 @@
     sheet.classList.toggle("no-user", none);
     for (const el of sheet.querySelectorAll(".user-only button, .user-only select")) el.disabled = none;
     $("#langNote").hidden = !none;
-    $("#langNote").textContent = tx("Sets the language of the start screens and of new users. Choose a user first to change their language.",
-      "Vælger sproget på startskærmene og for nye brugere. Vælg først en bruger for at skifte brugerens sprog.");
+    $("#langNote").textContent = t("tz.settings.startlanguage.note");
     fillVoices();
     for (const b of $("#segApp").children) b.setAttribute("aria-checked", String(b.dataset.themeMode === THEME.mode));
     for (const b of $("#segYear").children) b.setAttribute("aria-checked", String(b.dataset.year === profile.year));
@@ -1592,7 +1590,7 @@
   }
   function openSheet() {
     syncSheet();
-    $("#verMsg").textContent = tx("Check for updates", "Søg efter opdateringer");
+    $("#verMsg").textContent = t("tz.settings.checkupdates.text");
     sheet.hidden = false;
     document.addEventListener("keydown", onSheetKey);
     $("#sheetCard").focus();
@@ -1811,13 +1809,13 @@
   // Key sound choices are drawn as switches (user's request, 2026-10-27): a side view of the housing with the
   // stem in the switch's colour; a bump for tactile, sound lines for clicky, a line through for Off. The name
   // is the button's label for screen readers and its tooltip.
-  const SWITCH_LOOK = [
-    ["red", "Linear Red", "Light and smooth, with a soft bottom-out", "Lineær rød", "Let og glat, med en blød bund", "#d43a2f", ""],
-    ["black", "Linear Black", "Heavier, with a deeper, fuller bottom-out", "Lineær sort", "Tungere, med en dybere og fyldigere bund", "#202326", ""],
-    ["yellow", "Linear Yellow", "Medium weight and smooth, a little brighter", "Lineær gul", "Mellemtung og glat, lidt lysere", "#e6b929", ""],
-    ["brown", "Tactile Brown", "A small bump, then a soft thud", "Taktil brun", "Et lille bump, så et blødt dunk", "#7b4b2a", "bump"],
-    ["blue", "Clicky Blue", "A sharp click, then the bottom-out", "Klikkende blå", "Et skarpt klik, så bunden", "#2f6bd8", "click"],
-    ["off", "Off", "No sound for keys (speech still plays)", "Fra", "Ingen lyd fra tasterne (oplæsning spiller stadig)", "#9aa1a8", "off"],
+  const SWITCH_LOOK = [ // id, name and how it sounds (keys in copy.js), colour, extra
+    ["red", "tz.settings.switch.red.label", "tz.settings.switch.red.hint", "#d43a2f", ""],
+    ["black", "tz.settings.switch.black.label", "tz.settings.switch.black.hint", "#202326", ""],
+    ["yellow", "tz.settings.switch.yellow.label", "tz.settings.switch.yellow.hint", "#e6b929", ""],
+    ["brown", "tz.settings.switch.brown.label", "tz.settings.switch.brown.hint", "#7b4b2a", "bump"],
+    ["blue", "tz.settings.switch.blue.label", "tz.settings.switch.blue.hint", "#2f6bd8", "click"],
+    ["off", "tz.settings.switch.off.label", "tz.settings.switch.off.hint", "#9aa1a8", "off"],
   ];
   const switchPicture = (colour, extra) => `<svg class="switch" viewBox="0 0 64 48" aria-hidden="true">
       <rect class="sw-stem" x="25" y="3" width="14" height="14" rx="2" fill="${colour}"/>
@@ -1830,7 +1828,7 @@
     </svg>`;
   // Voice: the three entries this device offers, each under its real name. Voices can arrive after the page
   // loads (voiceschanged).
-  const sample = () => tx("This is how I will read your words.", "Sådan læser jeg dine ord op.");
+  const sample = () => t("tz.settings.voicesample.text");
   function fillVoices() {
     const cs = voiceChoices();
     const c = chosenVoice(cs);
@@ -1844,13 +1842,11 @@
     // Chrome lists no voices until its first voiceschanged, so the note waits until some voice is listed.
     // Chinese (Hermes R79.1): say which voice is missing, and how to get one.
     $("#voiceNote").textContent = ZH() ? "This device has no Chinese voice. Add a Mandarin voice in your device settings to hear the words."
-      : tx("This device has no English voice, so words are read in its own voice.",
-      "Denne enhed har ingen dansk stemme, så ordene læses op med enhedens egen stemme.");
+      : t("tz.settings.noenglishvoice.note");
     $("#voiceNote").hidden = cs.length > 0 || !("speechSynthesis" in window && speechSynthesis.getVoices().length);
     // iPhone and iPad: before iOS 16.4 the silent switch still mutes the page.
     $("#silentNote").hidden = !IOS;
-    $("#silentNote").textContent = tx("No sound? Check that the iPhone or iPad isn't on silent, and turn the volume up.",
-      "Ingen lyd? Tjek, at din iPhone eller iPad ikke er på lydløs, og skru op for lyden.");
+    $("#silentNote").textContent = t("tz.settings.silent.note");
     $("#voiceRow").hidden = !("speechSynthesis" in window);
   }
   if ("speechSynthesis" in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged", fillVoices);
