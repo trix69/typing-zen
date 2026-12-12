@@ -61,7 +61,7 @@
   const save = () => { saveLocal(); if (onSave) onSave(); };
   // When each setting was last changed by hand (user's bug report, 2026-11-04: Practice order went back to In order
   // after another device's sync). A sync keeps, setting by setting, the value changed last (mergeProfile).
-  const stamp = (...keys) => { profile.setAt = profile.setAt || {}; const t = new Date().toISOString(); for (const k of keys) profile.setAt[k] = t; };
+  const stamp = (...keys) => { profile.setAt = profile.setAt || {}; const now = new Date().toISOString(); for (const k of keys) profile.setAt[k] = now; };
   // A user's scores and history, as they are after Clear history or for a language not used yet.
   const FRESH = () => ({ bestWpm: 0, stars: 0, rounds: 0, tricky: {}, seen: {}, sessions: [], practised: {}, learned: {}, streak: {}, beeToday: null });
   // Each language keeps its own history and voice (user's request, 2026-11-04): the profile holds the current
@@ -115,8 +115,9 @@
 
   // ---------- Language ----------
   // English or Danish, chosen per user in Settings (user's request, 2026-10-29). It sets the words
-  // (words.js or words-da.js), the keyboard layout, the voices and the page's text. Text written by the code
-  // gives both languages to tx(); index.html's own text is swapped from DA_TEXT (data.js) by translatePage().
+  // (words.js or words-da.js), the keyboard layout, the voices and the page's text. The interface copy is keyed
+  // (copy.js, 2026-12-12): the code asks t("tz.<area>.<slug>.<part>"), index.html carries data-tz keys that
+  // translatePage() fills; tx(en, da) is left only for pairs that are data or built from several runtime values.
   // The language on screen: the user's, except that a link ending #dk (or #da, #en) opens the start screens
   // in that language before anyone is chosen, and a new user made there starts in it (user's request: #dk).
   // The start screens use store.lang: the language picked in Settings there, or else the last chosen user's
@@ -131,6 +132,20 @@
   // The language whose words, voices and layout are used: "en", "da" or "zh".
   const wordLang = () => (shownLang === "da" || shownLang === "zh" ? shownLang : "en");
   const tx = (en, da) => (DA() ? da : en);
+  // The copy for a key in the language on screen (English for Chinese, as tx()), with {name} filled from vars
+  // (values only: the braces are never parsed further). A key copy.js lacks throws in the test build
+  // (deploy_test.py sets COPY_STRICT) and is logged once in a plain build, which shows the English or the key.
+  const COPY_STRICT = false; // the test build: true (deploy_test.py)
+  const copyMissed = new Set();
+  function t(key, vars) {
+    let s = COPY[DA() ? "da" : "en"][key];
+    if (s === undefined) {
+      if (COPY_STRICT) throw new Error("copy: missing " + key);
+      if (!copyMissed.has(key)) { copyMissed.add(key); console.warn("copy: missing " + key); }
+      s = COPY.en[key] !== undefined ? COPY.en[key] : key;
+    }
+    return vars ? s.replace(/\{([a-z0-9]+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+  }
 
   // ---------- Keyboard model ----------
   // A full-size keyboard laid out like TypingClub's: every row is 15 key-widths wide,
@@ -395,7 +410,7 @@
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state !== "running") audio.resume();
     } catch { return; }
-    const a = audio, t = a.currentTime + 0.05;
+    const a = audio, at = a.currentTime + 0.05;
     const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, E6 = 1318.51, G6 = 1567.98, C7 = 2093;
     // One note: brass-like (triangle and a quieter octave) or a bell (sine partials), quick attack, gentle fade.
     const note = (at, f, dur, vol = 0.12, bell = false) => {
@@ -411,14 +426,14 @@
         o.connect(og).connect(g); o.start(at); o.stop(at + dur + 0.05);
       }
     };
-    if (stars === 1) { note(t, C5, 0.18, 0.1); note(t + 0.15, E5, 0.18, 0.1); note(t + 0.3, G5, 0.45, 0.1); }
+    if (stars === 1) { note(at, C5, 0.18, 0.1); note(at + 0.15, E5, 0.18, 0.1); note(at + 0.3, G5, 0.45, 0.1); }
     else if (stars === 2) {
-      [C5, E5, G5, C6].forEach((f, i) => note(t + i * 0.09, f, 0.18, 0.1));
-      [C5, E5, G5, C6].forEach((f) => note(t + 0.4, f, 0.9, 0.07));
+      [C5, E5, G5, C6].forEach((f, i) => note(at + i * 0.09, f, 0.18, 0.1));
+      [C5, E5, G5, C6].forEach((f) => note(at + 0.4, f, 0.9, 0.07));
     } else if (stars >= 3) {
-      [C5, E5, G5, C6, E6, G6].forEach((f, i) => note(t + i * 0.07, f, 0.2, 0.09));
-      [C5, G5, C6, E6].forEach((f) => note(t + 0.5, f, 1.4, 0.08));
-      for (let i = 0; i < 9; i++) note(t + 0.55 + i * 0.06, [C7, G6, E6][i % 3] * (1 + i * 0.002), 0.25, 0.035, true);
+      [C5, E5, G5, C6, E6, G6].forEach((f, i) => note(at + i * 0.07, f, 0.2, 0.09));
+      [C5, G5, C6, E6].forEach((f) => note(at + 0.5, f, 1.4, 0.08));
+      for (let i = 0; i < 9; i++) note(at + 0.55 + i * 0.06, [C7, G6, E6][i % 3] * (1 + i * 0.002), 0.25, 0.035, true);
     }
   }
 
@@ -910,17 +925,17 @@
 
   function renderLine() {
     const it = game.items[game.idx];
-    const t = it.target, n = game.typed.length;
+    const target = it.target, n = game.typed.length;
     let html = "";
     if (it.hidden && it.open) {
       // Fix-It: the answer length stays secret, show only what has been typed.
       html = `<span class="done">${escapeHtml(game.typed)}</span>`;
-      if (n < t.length) html += game.revealed ? `<span class="hint cur">${vis(t[n])}</span>` : `<span class="caret"></span>`;
+      if (n < target.length) html += game.revealed ? `<span class="hint cur">${vis(target[n])}</span>` : `<span class="caret"></span>`;
     } else {
       let vocabAt = -1;
-      if (game.mode === "sentences") vocabAt = findWord(t, it.word);
-      for (let i = 0; i < t.length; i++) {
-        let cls, ch = t[i];
+      if (game.mode === "sentences") vocabAt = findWord(target, it.word);
+      for (let i = 0; i < target.length; i++) {
+        let cls, ch = target[i];
         if (i < n) cls = "done";
         else if (it.hidden) { cls = i === n ? "blank cur" : "blank"; if (!(i === n && game.revealed)) ch = "_"; else cls = "hint cur"; }
         else cls = i === n ? "todo cur" : "todo";
@@ -978,7 +993,7 @@
     $("#liveAcc").textContent = accuracy();
   }
   const wpm = (chars, ms) => (ms < 1500 ? 0 : Math.round(chars / 5 / (ms / 60000)));
-  const accuracy = () => { const t = game.correct + game.errors; return t ? Math.round((game.correct / t) * 100) : 100; };
+  const accuracy = () => { const all = game.correct + game.errors; return all ? Math.round((game.correct / all) * 100) : 100; };
 
   const CASELESS = new Set(["X-ray", "Xbox"]); // Xbox: user's answer 2026-11-11 (Hermes R86.1)
   function press(raw) {
@@ -1189,7 +1204,7 @@
     const list = (label, cls, words, mark = "") => (words.length
       ? `<div class="label">${label}</div><div class="tricky-list ${cls}">${words.map((w) => `<span>${mark}${escapeHtml(w)}</span>`).join("")}</div>` : "");
     $("#resTricky").innerHTML = game.mode === "spell"
-      ? list(tx("New words mastered", "Nye ord mestret"), "mastered", masteredNow, "★ ") + list(tx("Right first try", "Rigtigt i første forsøg"), "right", rightOnly) +
+      ? list(tx("New words mastered", "Nye ord mestret"), "mastered", masteredNow, "★ ") + list(t("tz.common.rightfirsttry.text"), "right", rightOnly) +
         list(tx("Needs more practice", "Skal øves mere"), "again", [...game.missed])
       : list(tx("Words to practise again", "Ord at øve igen"), "", [...game.missed]);
     // Practice ends with Home only: there is no round to play again (user's request, 2026-11-01).
@@ -1217,8 +1232,8 @@
     $("#userName").textContent = profile.name;
     // Today, from midnight local time: words finished in this user's Spelling Bee sessions, and how many of
     // them were right first try (user's request, 2026-10-26).
-    const t = dayTotals(profile)[new Date().toDateString()] || { words: 0, first: 0 };
-    $("#todayStats").innerHTML = t.words ? `${tx("Today", "I dag")}: ${wordsAndRate(t)}` : tx("Today: no words yet.", "I dag: ingen ord endnu.");
+    const tot = dayTotals(profile)[new Date().toDateString()] || { words: 0, first: 0 };
+    $("#todayStats").innerHTML = tot.words ? `${t("tz.common.today.text")}: ${wordsAndRate(tot)}` : tx("Today: no words yet.", "I dag: ingen ord endnu.");
     const open = unlocked(profile.year);
     for (const b of document.querySelectorAll(".level")) {
       b.disabled = !open.includes(b.dataset.bucket);
@@ -1351,7 +1366,7 @@
       if (lines.length > 24) lines.shift();
       box.textContent = lines.join("\n");
     };
-    for (const t of ["keydown", "keyup", "beforeinput", "input", "compositionstart", "compositionend"]) window.addEventListener(t, log, true);
+    for (const ev of ["keydown", "keyup", "beforeinput", "input", "compositionstart", "compositionend"]) window.addEventListener(ev, log, true);
     // Also when the page itself loses or gets the focus, is hidden, or is touched: if keys stop arriving
     // with no event at all, these show whether Safari moved the keyboard focus away from the page.
     const note = (e) => {
@@ -1361,7 +1376,7 @@
       if (lines.length > 24) lines.shift();
       box.textContent = lines.join("\n");
     };
-    for (const t of ["focus", "blur"]) window.addEventListener(t, (e) => { if (e.target === window) note(e); });
+    for (const ev of ["focus", "blur"]) window.addEventListener(ev, (e) => { if (e.target === window) note(e); });
     document.addEventListener("visibilitychange", note);
     window.addEventListener("pointerdown", note, true);
   }
@@ -1506,7 +1521,7 @@
         `Slet alle stjerner, bedste fart, svære ord og historik for ${profile.name} på alle enheder, der er logget ind med denne ${acctOf(profile.google)}-konto?`)
       : tx(`Clear all stars, best speed, tricky words and history for ${profile.name}?`,
         `Slet alle stjerner, bedste fart, svære ord og historik for ${profile.name}?`))
-      : tx("Are you sure? This can't be undone.", "Er du sikker? Det kan ikke fortrydes.");
+      : t("tz.common.aresure.text");
     $("#clearYes").textContent = step === 1 ? tx("Yes, clear", "Ja, slet") : tx("Yes, clear everything", "Ja, slet alt");
     $("#clearYes").dataset.step = step;
     $("#clearYes").focus();
@@ -1597,16 +1612,16 @@
   // saving is told once it is saved. Resolves true once it has taken over, false if there was nothing new or it
   // took over 60 s.
   const newCopy = (reg) => new Promise((done) => {
-    const sw = navigator.serviceWorker, t = setTimeout(() => done(false), 60000);
-    sw.addEventListener("controllerchange", () => { clearTimeout(t); done(true); }, { once: true });
+    const sw = navigator.serviceWorker, timer = setTimeout(() => done(false), 60000);
+    sw.addEventListener("controllerchange", () => { clearTimeout(timer); done(true); }, { once: true });
     const go = () => {
       if (reg.waiting) return reg.waiting.postMessage("skipWaiting");
       const w = reg.installing;
-      if (!w) { clearTimeout(t); return done(false); }
-      w.addEventListener("statechange", () => { if (w.state === "installed") w.postMessage("skipWaiting"); else if (w.state === "redundant") { clearTimeout(t); done(false); } });
+      if (!w) { clearTimeout(timer); return done(false); }
+      w.addEventListener("statechange", () => { if (w.state === "installed") w.postMessage("skipWaiting"); else if (w.state === "redundant") { clearTimeout(timer); done(false); } });
     };
     if (reg.waiting) go();
-    else reg.update().then(go, () => { clearTimeout(t); done(false); });
+    else reg.update().then(go, () => { clearTimeout(timer); done(false); });
   });
   // The release on the site when it is newer than this page, else null; throws when the site can't be reached
   // (offline, or the single-file copy). A different build stamp counts as newer (test builds keep the number).
@@ -1672,15 +1687,15 @@
   }
   $("#verBtn").addEventListener("click", async () => {
     const msg = $("#verMsg");
-    msg.textContent = tx("Checking…", "Søger…");
+    msg.textContent = t("tz.app.checking.text");
     try {
       const live = await newerVersion();
-      if (!live) { msg.textContent = tx("Up to date", "Du har den nyeste version"); return; }
+      if (!live) { msg.textContent = t("tz.app.uptodate.text"); return; }
       // It asks, like the automatic check (user's request, 2026-11-12): Update installs, Later keeps this build.
-      msg.textContent = IOS_APP ? tx(`Version ${live.version} available`, `Version ${live.version} tilgængelig`) : tx(`${live.version} is ready`, `${live.version} er klar`);
+      msg.textContent = IOS_APP ? t("tz.app.available.text", { version: live.version }) : t("tz.app.isready.text", { version: live.version });
       askUpdate(live, true);
     } catch {
-      msg.textContent = navigator.onLine === false ? tx("Can't check while offline", "Kan ikke søge uden internet") : tx("Can't check here", "Kan ikke søge her");
+      msg.textContent = navigator.onLine === false ? t("tz.app.cantcheckoffline.text") : t("tz.app.cantcheckhere.text");
     }
   });
   // Automatic update check (user's request, 2026-11-03, like Violin Toolkit): when the app opens, and when it
@@ -1713,11 +1728,11 @@
     const busy = document.hidden || typing || ($("#welcome").hidden && $("#home").hidden) || [...document.querySelectorAll(".sheet")].some((el) => !el.hidden && !(force && el === sheet));
     if (busy) { setTimeout(() => askUpdate(live, force), 5000); return; }
     updPending = live; updOffered = live.build || live.version;
-    $("#updTitle").textContent = tx("New version", "Ny version");
+    $("#updTitle").textContent = t("tz.common.newversion.title.text");
     // The app's wording is Violin Toolkit's (user's request, 2026-12-08).
-    $("#updMsg").textContent = IOS_APP ? tx(`Version ${live.version} is available.`, `Version ${live.version} er tilgængelig.`)
-      : tx(`Version ${live.version} is ready. Update now?`, `Version ${live.version} er klar. Vil du opdatere nu?`);
-    $("#updNow").textContent = IOS_APP ? tx("Update on the App Store", "Opdater i App Store") : tx("Update", "Opdater");
+    $("#updMsg").textContent = IOS_APP ? t("tz.app.isavailable.text", { version: live.version })
+      : t("tz.app.readyupdate.text", { version: live.version });
+    $("#updNow").textContent = IOS_APP ? t("tz.app.updateappstore.text") : t("tz.common.update.button.text");
     updOpener = document.activeElement;
     updSheet.hidden = false;
     document.addEventListener("keydown", onUpdKey, true);
@@ -1743,8 +1758,8 @@
     if (IOS_APP) { closeUpd(); location.href = APP_STORE; return; }
     if (updSheet.classList.contains("upd-going")) return;
     updSheet.classList.add("upd-going");
-    $("#updTitle").textContent = tx("Updating…", "Opdaterer…");
-    $("#updMsg").textContent = tx(`Version ${updPending.version}`, `Version ${updPending.version}`);
+    $("#updTitle").textContent = t("tz.app.updating.text");
+    $("#updMsg").textContent = t("tz.app.version.note.text", { version: updPending.version });
     $("#updProg").hidden = false;
     $("#updCard").focus();
     const fill = $("#updFill"), pct = $("#updPct"), bar = $("#updBar");
@@ -1884,12 +1899,12 @@
       const d = s && s.date ? new Date(s.date) : null;
       if (!d || isNaN(d)) continue;
       const k = d.toDateString();
-      const t = days[k] || (days[k] = { words: 0, first: 0, practised: 0 });
-      t.first += s.firstTry || 0;
-      t.words += (s.firstTry || 0) + (s.struggled || 0);
+      const tot = days[k] || (days[k] = { words: 0, first: 0, practised: 0 });
+      tot.first += s.firstTry || 0;
+      tot.words += (s.firstTry || 0) + (s.struggled || 0);
       // Of those not right first try, the ones practised all 5 times since (light green in the week chart).
       const reps = practisedOn(u, k);
-      if (Array.isArray(s.struggledWords)) t.practised += s.struggledWords.filter((w) => reps[listSpelling(w)] >= PRACTISE_REPS).length;
+      if (Array.isArray(s.struggledWords)) tot.practised += s.struggledWords.filter((w) => reps[listSpelling(w)] >= PRACTISE_REPS).length;
     }
     return days;
   }
@@ -1957,7 +1972,7 @@
     // A day with words tested but no word lists (rounds saved before the lists were kept) still has a section,
     // with its count (user's request, 2026-11-04: the button shows whenever words were tested in the last 7 days).
     const totals = dayTotals(u);
-    for (const [day, t] of Object.entries(totals)) if (t.words && new Date(day) >= from) days[day] = days[day] || [];
+    for (const [day, tot] of Object.entries(totals)) if (tot.words && new Date(day) >= from) days[day] = days[day] || [];
     return Object.entries(days).filter(([day, l]) => l.length || (missed[day] || []).length || (totals[day] && totals[day].words))
       .sort(([a], [b]) => new Date(b) - new Date(a)).map(([day, first]) => ({ day, first, again: missed[day] || [], tested: (totals[day] || {}).words || 0 }));
   }
@@ -1989,9 +2004,9 @@
     for (const k of Object.keys(profile.practised)) if (!(new Date(k) >= from)) delete profile.practised[k];
     save();
   }
-  const wordsAndRate = (t) =>
-    tx(`<b>${t.words}</b> word${t.words === 1 ? "" : "s"} tested · <b>${Math.round((t.first / t.words) * 100)}%</b> right first try`,
-      `<b>${t.words}</b> ord testet · <b>${Math.round((t.first / t.words) * 100)}%</b> rigtigt i første forsøg`);
+  const wordsAndRate = (tot) =>
+    tx(`<b>${tot.words}</b> word${tot.words === 1 ? "" : "s"} tested · <b>${Math.round((tot.first / tot.words) * 100)}%</b> right first try`,
+      `<b>${tot.words}</b> ord testet · <b>${Math.round((tot.first / tot.words) * 100)}%</b> rigtigt i første forsøg`);
   const locale = () => tx("en-GB", "da-DK");
 
   // Welcome back: the last 7 days (today and the 6 before) as a line and a daily bar chart (user's request):
@@ -2006,7 +2021,7 @@
       days.push({ d, ...(totals[d.toDateString()] || { words: 0, first: 0, practised: 0 }) });
     }
     const week = days.reduce((a, x) => ({ words: a.words + x.words, first: a.first + x.first }), { words: 0, first: 0 });
-    $("#weekLine").innerHTML = week.words ? `${tx("Last 7 days", "De sidste 7 dage")}: ${wordsAndRate(week)}` : tx("Last 7 days: no words yet.", "De sidste 7 dage: ingen ord endnu.");
+    $("#weekLine").innerHTML = week.words ? `${t("tz.common.last7days.title.text")}: ${wordsAndRate(week)}` : tx("Last 7 days: no words yet.", "De sidste 7 dage: ingen ord endnu.");
     renderMastery(u, days);
     const chart = $("#weekChart");
     chart.hidden = !week.words;
@@ -2014,7 +2029,7 @@
     if (!week.words) return;
     const most = Math.max(...days.map((x) => x.words));
     chart.innerHTML = days.map((x, i) => {
-      const name = i === 6 ? tx("Today", "I dag") : x.d.toLocaleDateString(locale(), { weekday: "short" });
+      const name = i === 6 ? t("tz.common.today.text") : x.d.toLocaleDateString(locale(), { weekday: "short" });
       const full = x.d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
       const rate = x.words ? Math.round((x.first / x.words) * 100) + "%" : "–";
       const done = Math.min(x.practised, x.words - x.first), again = x.words - x.first - done;
@@ -2052,7 +2067,7 @@
     $("#masterLine").innerHTML = tx(`Mastered: <b>${pct(now)}%</b> of ${level.label} words (${now} of ${total})`,
       `Mestret: <b>${pct(now)}%</b> af ordene i ${level.label} (${now} af ${total})`) +
       (gain > 0 ? tx(` · <b>+${gain}</b> this week`, ` · <b>+${gain}</b> denne uge`) : "");
-    const top = [5, 10, 20, 25, 50, 100].find((t) => t >= Math.max(...counts.map(pct))) || 100;
+    const top = [5, 10, 20, 25, 50, 100].find((n) => n >= Math.max(...counts.map(pct))) || 100;
     const pts = counts.map((n, i) => [((i + 0.5) / 7) * 100, 100 - ((n / total) * 100 / top) * 100]);
     $("#masterChart").innerHTML =
       `<span class="grid-top">${top}%</span>` +
@@ -2206,7 +2221,7 @@
     const today = new Date().toDateString(), yesterday = new Date(Date.now() - 864e5).toDateString();
     const chips = (l) => `<div class="tricky-list">${l}</div>`;
     $("#missedDays").innerHTML = wordsByDay(u).map(({ day, first, again: words, tested }) => {
-      const name = day === today ? tx("Today", "I dag") : day === yesterday ? tx("Yesterday", "I går")
+      const name = day === today ? t("tz.common.today.text") : day === yesterday ? tx("Yesterday", "I går")
         : new Date(day).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
       const reps = practisedOn(u, day);
       const done = words.filter((w) => reps[w] >= PRACTISE_REPS), todo = words.filter((w) => !(reps[w] >= PRACTISE_REPS));
@@ -2215,7 +2230,7 @@
       const unlisted = !first.length && !words.length
         ? `<p class="note">${tx(`${tested} word${tested === 1 ? "" : "s"} tested. The words themselves weren't kept for this day.`, `${tested} ord testet. Selve ordene blev ikke gemt for denne dag.`)}</p>` : "";
       return `<section class="missed-day"><h3>${name}</h3>` + unlisted +
-        group("first", tx("Right first try", "Rigtigt i første forsøg"), first, (w) => `<span>${escapeHtml(w)}</span>`) +
+        group("first", t("tz.common.rightfirsttry.text"), first, (w) => `<span>${escapeHtml(w)}</span>`) +
         group("practised", tx("Practised", "Øvet"), done, (w) => `<span class="done">✓ ${escapeHtml(w)}</span>`) +
         group("again", tx("To practise", "Skal øves"), todo, (w) => reps[w]
           ? `<span title="${tx(`${reps[w]} of ${PRACTISE_REPS} goes done`, `${reps[w]} af ${PRACTISE_REPS} gange klaret`)}">${escapeHtml(w)} <small>${reps[w]}/${PRACTISE_REPS}</small></span>`
@@ -2593,7 +2608,7 @@
     for (const k of SYNC_SHARED) if (k in rp && later(k, newer)) p[k] = rp[k];
     // While a round holds the switch, the language's time is not taken here, and syncNow skips the profile write
     // for that sync, so the cloud keeps the other device's choice and the first sync after the round makes it (R84.1).
-    for (const [k, t] of Object.entries(theirStamps)) if (t > (p.setAt[k] || "") && !(k === "lang" && langWaits && playing)) p.setAt[k] = t;
+    for (const [k, at] of Object.entries(theirStamps)) if (at > (p.setAt[k] || "") && !(k === "lang" && langWaits && playing)) p.setAt[k] = at;
     if (newer) p.updated = r.updated;
     const held = langWaits && playing; // the switch waits for this round to end (see syncNow)
     // Sessions go under their own language (one saved before 2026-11-04 has none: English).
@@ -2685,7 +2700,7 @@
     const g = chosen && profile.google && cloudOn();
     $("#syncRow").hidden = !g;
     $("#logoutBtn").hidden = !chosen;
-    $("#logoutBtn").textContent = profile.google ? tx("Log out", "Log ud") : tx("Remove account", "Fjern konto");
+    $("#logoutBtn").textContent = profile.google ? t("tz.common.logout.button.text") : tx("Remove account", "Fjern konto");
     $("#eraseBtn").hidden = !g || !$("#eraseConfirm").hidden;
     if (!g) return;
     const cs = profile.cloud || {}, email = profile.google.email, acct = acctOf(profile.google);
@@ -2777,12 +2792,12 @@
   }
   // One request to the Worker; null when it can't be reached (offline, or down), never a hang over 10 s.
   async function boardCall(path, opts = {}) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
     try {
       const r = await fetch(BOARD_API + path, { ...opts, cache: "no-store", signal: ctl.signal });
       const body = await r.json().catch(() => ({}));
       return { status: r.status, body };
-    } catch { return null; } finally { clearTimeout(t); }
+    } catch { return null; } finally { clearTimeout(timer); }
   }
   // Waits for p, but never longer than ms (Firestore on an iPhone can leave a read or commit hanging: user's report,
   // 2026-11-13, the board stuck on "Loading this week's ranking…").
@@ -2967,8 +2982,8 @@
       : tx("Compare your words with other users?", "Sammenlign dine ord med andre brugere?");
     $("#shareAbout").innerHTML = tx(`Would you like to share these and compare with other users? Others will only see your name partly hidden, like ${mask}.`,
       `Vil du dele dem og sammenligne med andre brugere? Andre ser kun dit navn delvist skjult, fx ${mask}.`);
-    $("#shareYes").textContent = tx("Yes, share", "Ja, del");
-    $("#shareNo").textContent = tx("No", "Nej");
+    $("#shareYes").textContent = t("tz.common.yesshare.button.text");
+    $("#shareNo").textContent = t("tz.common.no.button.text");
     shareOpener = document.activeElement;
     shareSheet.hidden = false;
     document.addEventListener("keydown", onShareKey, true);
@@ -3016,7 +3031,7 @@
     boardHold = left;
     const done = $("#boardDone");
     done.disabled = left > 0;
-    done.textContent = left > 0 ? `${tx("Done", "Færdig")} (${left})` : tx("Done", "Færdig");
+    done.textContent = left > 0 ? `${t("tz.common.done.button.text")} (${left})` : t("tz.common.done.button.text");
     if (left > 0) boardTick = setTimeout(() => holdBoard(left - 1), 1000);
     else if (!boardSheet.hidden) done.focus();
   }
@@ -3111,9 +3126,9 @@
         `Er du sikker på, at du vil logge ud? ${owner(n)} fremskridt er stadig gemt og fortsætter på den enhed, ${n} logger ind på næste gang.`) +
         (unsynced() ? " " + tx("Some progress from this device isn't saved to Google yet; it will be sent first, but if this device is offline it will be lost.",
           "Nogle fremskridt fra denne enhed er ikke gemt på Google endnu; de sendes først, men hvis enheden er offline, går de tabt.") : "");
-      $("#logoutYes").textContent = tx("Log out", "Log ud");
+      $("#logoutYes").textContent = t("tz.common.logout.button.text");
     } else if (step === 2) {
-      $("#logoutAsk").textContent = tx("Are you sure? This can't be undone.", "Er du sikker? Det kan ikke fortrydes.");
+      $("#logoutAsk").textContent = t("tz.common.aresure.text");
       $("#logoutYes").textContent = tx(`Yes, remove ${n}`, `Ja, fjern ${n}`);
     } else {
       $("#logoutAsk").textContent = tx(
@@ -3161,7 +3176,7 @@
     $("#eraseNo").hidden = step === 3;
     if (!step) return;
     const n = profile.name;
-    $("#eraseAsk").textContent = step === 3 ? outcome : step === 2 ? tx("Are you sure? This can't be undone.", "Er du sikker? Det kan ikke fortrydes.")
+    $("#eraseAsk").textContent = step === 3 ? outcome : step === 2 ? t("tz.common.aresure.text")
       : tx(`Delete everything Typing Zen keeps for ${n} on Google's servers: the progress, every Spelling Bee round and the ranking entry? ${n} is then logged out on this device. Log out on ${n}'s other devices first, or they save their copy again. This can't be undone.`,
         `Slet alt, hvad Typing Zen gemmer for ${n} på Googles servere: fremskridt, alle Stavebi-runder og pladsen på ranglisten? ${n} logges derefter ud på denne enhed. Log først ud på ${owner(n)} andre enheder, ellers gemmer de deres kopi igen. Det kan ikke fortrydes.`);
     $("#eraseYes").textContent = step === 3 ? "OK" : step === 2 ? tx(`Yes, delete ${owner(n)} data`, `Ja, slet ${owner(n)} data`) : tx("Yes, delete", "Ja, slet");
@@ -3285,16 +3300,31 @@
     switchLang(b.dataset.lang);
   });
 
-  // index.html's own text, kept in English as it was at load, each piece swapped for its Danish in DA_TEXT
-  // (data.js). Text the code writes later is left alone: it comes from tx().
-  const PAGE_TEXT = [];
+  // index.html's own copy, by key: an element's data-tz names its own text (its first text node with words),
+  // data-tz-aria / -title / -ph / -alt its aria-label, title, placeholder and alt. The nodes are taken as they
+  // are at load, so text the code writes later is left alone (it comes from t()).
+  const TZ_ATTRS = { aria: "aria-label", title: "title", ph: "placeholder", alt: "alt" };
+  const PAGE_KEYS = [];
+  const PAGE_TEXT = []; // index.html's text not yet keyed, swapped from DA_TEXT until every area is keyed
   (() => {
+    const keyed = new Set();
+    for (const el of document.querySelectorAll("[data-tz]")) {
+      const n = [...el.childNodes].find((x) => x.nodeType === 3 && x.nodeValue.trim());
+      if (n) { PAGE_KEYS.push([n, null, el.dataset.tz]); keyed.add(n); }
+    }
+    for (const [slot, a] of Object.entries(TZ_ATTRS))
+      for (const el of document.querySelectorAll(`[data-tz-${slot}]`)) PAGE_KEYS.push([el, a, el.getAttribute(`data-tz-${slot}`)]);
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let n; (n = walk.nextNode());) if (n.nodeValue.trim()) PAGE_TEXT.push([n, null, n.nodeValue]);
-    for (const a of ["aria-label", "title", "placeholder", "alt"])
-      for (const el of document.querySelectorAll(`[${a}]`)) PAGE_TEXT.push([el, a, el.getAttribute(a)]);
+    for (let n; (n = walk.nextNode());) if (n.nodeValue.trim() && !keyed.has(n)) PAGE_TEXT.push([n, null, n.nodeValue]);
+    for (const a of Object.values(TZ_ATTRS))
+      for (const el of document.querySelectorAll(`[${a}]`)) if (!PAGE_KEYS.some(([x, y]) => x === el && y === a)) PAGE_TEXT.push([el, a, el.getAttribute(a)]);
   })();
   function translatePage() {
+    for (const [node, attr, key] of PAGE_KEYS) {
+      if (attr) { node.setAttribute(attr, t(key)); continue; }
+      const v = node.nodeValue, core = v.trim();
+      node.nodeValue = v.replace(core, () => t(key));
+    }
     for (const [node, attr, en] of PAGE_TEXT) {
       const core = en.trim(), da = DA() && DA_TEXT[core];
       const text = da ? en.replace(core, da) : en;
@@ -3333,7 +3363,7 @@
   function showPolicy() {
     if (!ppSheet.hidden) return;
     const before = ppSaved();
-    $("#ppTitle").textContent = before && before !== PP && !ppIgnoreSaved ? tx("Privacy policy updated", "Privatlivspolitik opdateret") : tx("Privacy policy", "Privatlivspolitik");
+    $("#ppTitle").textContent = before && before !== PP && !ppIgnoreSaved ? tx("Privacy policy updated", "Privatlivspolitik opdateret") : t("tz.common.privacypolicy.title.text");
     $("#ppDate").textContent = tx(`Last updated ${PP}`, `Sidst opdateret ${PP}`);
     $("#ppNeed").hidden = true;
     ppOpener = document.activeElement;

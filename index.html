@@ -60,10 +60,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <header class="brand">
       <img class="logo" src="icons/icon-192.png" alt="" width="64" height="64">
       <div class="brand-text">
-        <h1>Typing Zen</h1>
-        <p class="tag">Calm fingers, clever words.</p>
+        <h1 data-tz="tz.common.typingzen.title.text">Typing Zen</h1>
+        <p class="tag" data-tz="tz.common.tagline.text">Calm fingers, clever words.</p>
       </div>
-      <button type="button" class="icon-btn" id="welcomeSettingsBtn" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button type="button" class="icon-btn" id="welcomeSettingsBtn" aria-label="Settings" title="Settings" aria-haspopup="dialog" data-tz-aria="tz.common.settings.button.aria" data-tz-title="tz.common.settings.button.aria"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </header>
 
     <div class="intro" id="intro-new" hidden>
@@ -100,18 +100,18 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
         <p class="week-line" id="weekLine"></p>
         <ol class="week-chart" id="weekChart" aria-label="Words tested each day, last 7 days: right first try, practised and to practise" hidden></ol>
         <div class="week-foot">
-          <p class="week-key" id="weekKey" aria-hidden="true" hidden><span><i class="first"></i>Right first try</span><span><i class="practised"></i>Practised</span><span><i class="again"></i>To practise</span></p>
+          <p class="week-key" id="weekKey" aria-hidden="true" hidden><span data-tz="tz.common.rightfirsttry.text"><i class="first"></i>Right first try</span><span><i class="practised"></i>Practised</span><span><i class="again"></i>To practise</span></p>
           <div class="week-btns">
             <button type="button" class="ghost small" id="missedBtn" aria-haspopup="dialog" hidden>See the words</button>
-            <button type="button" class="ghost small" id="rankBtn" aria-haspopup="dialog" hidden>🏆 See where you rank</button>
+            <button type="button" class="ghost small" id="rankBtn" aria-haspopup="dialog" hidden data-tz="tz.common.seerank.button.text">🏆 See where you rank</button>
           </div>
         </div>
         <p class="week-line" id="masterLine" hidden></p>
         <div class="master-chart" id="masterChart" hidden></div>
       </div>
       <div class="intro-actions">
-        <button type="button" class="primary" id="continueBtn">Continue</button>
-        <button type="button" class="ghost" id="switchBtn">Switch user</button>
+        <button type="button" class="primary" id="continueBtn" data-tz="tz.common.continue.button.text">Continue</button>
+        <button type="button" class="ghost" id="switchBtn" data-tz="tz.common.switchuser.button.text">Switch user</button>
       </div>
     </div>
 
@@ -132,10 +132,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <header class="brand">
       <img class="logo" src="icons/icon-192.png" alt="" width="64" height="64">
       <div class="brand-text">
-        <h1>Typing Zen</h1>
-        <p class="tag">Calm fingers, clever words.</p>
+        <h1 data-tz="tz.common.typingzen.title.text">Typing Zen</h1>
+        <p class="tag" data-tz="tz.common.tagline.text">Calm fingers, clever words.</p>
       </div>
-      <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings" aria-haspopup="dialog" data-tz-aria="tz.common.settings.button.aria" data-tz-title="tz.common.settings.button.aria"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </header>
 
     <div class="hello">
@@ -209,7 +209,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
         <div id="figItems"><b id="resItems">0</b><span>done</span></div>
       </div>
       <div id="resTricky"></div>
-      <button type="button" class="ghost board-btn" id="boardBtn" aria-haspopup="dialog" hidden>🏆 See where you rank</button>
+      <button type="button" class="ghost board-btn" id="boardBtn" aria-haspopup="dialog" hidden data-tz="tz.common.seerank.button.text">🏆 See where you rank</button>
       <div class="actions">
         <button class="primary" id="againBtn">Play again <kbd>Enter</kbd></button>
         <button class="ghost" id="homeBtn">Home <kbd>Esc</kbd></button>
@@ -223,7 +223,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
   <div class="sheet-card" id="sheetCard" tabindex="-1">
     <div class="sheet-body">
-    <h2 id="sheetTitle">Settings</h2>
+    <h2 id="sheetTitle" data-tz="tz.common.settings.button.aria">Settings</h2>
     <h3 id="lblLang">Language · Sprog</h3>
     <div class="segc" role="radiogroup" aria-labelledby="lblLang" id="segLang">
       <button type="button" role="radio" aria-checked="false" data-lang="en" lang="en">English</button>
@@ -252,7 +252,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <h3 class="user-only" id="lblShare">Share my results</h3>
     <div class="segc user-only" role="radiogroup" aria-labelledby="lblShare" id="segShare">
       <button type="button" role="radio" aria-checked="false" data-share="yes">Yes</button>
-      <button type="button" role="radio" aria-checked="false" data-share="no">No</button>
+      <button type="button" role="radio" aria-checked="false" data-share="no" data-tz="tz.common.no.button.text">No</button>
     </div>
     <p class="note user-only" id="shareNote"></p>
     <h3 id="lblApp">Appearance</h3>
@@ -263,9 +263,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     </div>
     <h3 class="user-only" id="lblUser">User</h3>
     <div class="user-row user-only">
-      <button type="button" class="ghost small" id="switchUserBtn">Switch user</button>
+      <button type="button" class="ghost small" id="switchUserBtn" data-tz="tz.common.switchuser.button.text">Switch user</button>
       <button type="button" class="ghost small" id="clearBtn">Clear history</button>
-      <button type="button" class="ghost small" id="logoutBtn" hidden>Log out</button>
+      <button type="button" class="ghost small" id="logoutBtn" hidden data-tz="tz.common.logout.button.text">Log out</button>
       <button type="button" class="ghost small" id="eraseBtn" hidden><span class="by-google">Delete my data from Google</span><span class="by-apple" hidden>Delete my synced data</span></button>
     </div>
     <div class="sync-row" id="syncRow" hidden>
@@ -275,26 +275,26 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <div class="clear-confirm" id="logoutConfirm" role="alert" hidden>
       <p id="logoutAsk"></p>
       <div class="user-row">
-        <button type="button" class="danger small" id="logoutYes">Log out</button>
-        <button type="button" class="ghost small" id="logoutNo">Cancel</button>
+        <button type="button" class="danger small" id="logoutYes" data-tz="tz.common.logout.button.text">Log out</button>
+        <button type="button" class="ghost small" id="logoutNo" data-tz="tz.common.cancel.button.text">Cancel</button>
       </div>
     </div>
     <div class="clear-confirm" id="eraseConfirm" role="alert" hidden>
       <p id="eraseAsk"></p>
       <div class="user-row">
         <button type="button" class="danger small" id="eraseYes"></button>
-        <button type="button" class="ghost small" id="eraseNo">Cancel</button>
+        <button type="button" class="ghost small" id="eraseNo" data-tz="tz.common.cancel.button.text">Cancel</button>
       </div>
     </div>
     <div class="clear-confirm" id="clearConfirm" role="alert" hidden>
       <p id="clearAsk"></p>
       <div class="user-row">
         <button type="button" class="danger small" id="clearYes"></button>
-        <button type="button" class="ghost small" id="clearNo">Cancel</button>
+        <button type="button" class="ghost small" id="clearNo" data-tz="tz.common.cancel.button.text">Cancel</button>
       </div>
     </div>
     <div id="installRow">
-      <h3 id="lblInstall">Add to Home Screen</h3>
+      <h3 id="lblInstall" data-tz="tz.common.addhomescreen.title.text">Add to Home Screen</h3>
       <button type="button" class="howto-btn" id="openHowto" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 8v6m0 0l-2.5-2.5M12 14l2.5-2.5"/><path d="M11 18.5h2"/></svg><span>Add Typing Zen to your Home Screen</span></button>
     </div>
     <h3 id="lblStar">Like this app?</h3>
@@ -304,7 +304,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       <a class="howto-btn support-btn" id="coffeeLink" href="https://buymeacoffee.com/trinks" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☕</span><span>Buy me a coffee</span></a>
       <img class="support-qr" src="icons/bmc-qr.png" alt="QR code for buymeacoffee.com/trinks" title="QR code for buymeacoffee.com/trinks" width="128" height="128">
     </div>
-    <h3 id="lblPp">Privacy policy</h3>
+    <h3 id="lblPp" data-tz="tz.common.privacypolicy.title.text">Privacy policy</h3>
     <div class="pp-row">
       <p class="note" id="ppState"></p>
       <button type="button" class="ghost small" id="ppOpen">Show the privacy policy</button>
@@ -316,14 +316,14 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     </div>
     <button type="button" class="ver" id="verBtn"><span>Version <span id="appVersion">1.24</span></span> · <span id="verMsg">Check for updates</span></button>
     </div>
-    <button type="button" class="sheet-done" id="sheetDone">Done</button>
+    <button type="button" class="sheet-done" id="sheetDone" data-tz="tz.common.done.button.text">Done</button>
   </div>
 </div>
 <!-- ADD TO HOME SCREEN: how to add Typing Zen to a device (like Violin Toolkit's) -->
 <div class="sheet" id="howto" role="dialog" aria-modal="true" aria-labelledby="howtoTitle" hidden>
   <div class="sheet-card" id="howtoCard" tabindex="-1">
     <div class="sheet-body">
-    <h2 id="howtoTitle">Add to Home Screen</h2>
+    <h2 id="howtoTitle" data-tz="tz.common.addhomescreen.title.text">Add to Home Screen</h2>
     <div class="segc" role="radiogroup" aria-label="Device" id="segDev">
       <button type="button" role="radio" aria-checked="false" data-dev="ios">iPhone / iPad</button>
       <button type="button" role="radio" aria-checked="false" data-dev="android">Android</button>
@@ -352,7 +352,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <p class="howto-note">Signing in and syncing progress need the internet.</p>
     <p class="howto-note" id="howtoDesk" hidden>No install icon? Open the browser menu and choose Install Typing Zen. In Safari on a Mac, use File, then Add to Dock. Firefox cannot install apps; keep a bookmark instead.</p>
     </div>
-    <button type="button" class="sheet-done" id="howtoDone">Done</button>
+    <button type="button" class="sheet-done" id="howtoDone" data-tz="tz.common.done.button.text">Done</button>
   </div>
 </div>
 <!-- SPELLING BEE: how long (user's request, 2026-10-28) -->
@@ -360,17 +360,17 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   <div class="sheet-card" id="lenCard" tabindex="-1">
     <h2 id="lenTitle">🐝 Spelling Bee</h2>
     <div class="len-choices" id="lenChoices"></div>
-    <button type="button" class="sheet-done" id="lenCancel">Cancel</button>
+    <button type="button" class="sheet-done" id="lenCancel" data-tz="tz.common.cancel.button.text">Cancel</button>
   </div>
 </div>
 <!-- THE WORDS OF THE LAST 7 DAYS: right first try and needs more practice (over the stats on the welcome screen) -->
 <div class="sheet" id="missedSheet" role="dialog" aria-modal="true" aria-labelledby="missedTitle" hidden>
   <div class="sheet-card" id="missedCard" tabindex="-1">
     <div class="sheet-body">
-    <h2 id="missedTitle">Last 7 days</h2>
+    <h2 id="missedTitle" data-tz="tz.common.last7days.title.text">Last 7 days</h2>
     <div id="missedDays"></div>
     </div>
-    <button type="button" class="sheet-done" id="missedDone">Done</button>
+    <button type="button" class="sheet-done" id="missedDone" data-tz="tz.common.done.button.text">Done</button>
   </div>
 </div>
 <!-- SHARE: asked after a Spelling Bee (Google users who haven't decided) -->
@@ -379,8 +379,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <h2 id="shareTitle">Compare your words with other users?</h2>
     <p class="note" id="shareAbout"></p>
     <div class="share-actions">
-      <button type="button" class="primary" id="shareYes">Yes, share</button>
-      <button type="button" class="ghost" id="shareNo">No</button>
+      <button type="button" class="primary" id="shareYes" data-tz="tz.common.yesshare.button.text">Yes, share</button>
+      <button type="button" class="ghost" id="shareNo" data-tz="tz.common.no.button.text">No</button>
     </div>
   </div>
 </div>
@@ -388,13 +388,13 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
      then the progress bar while it updates; in the iPhone/iPad app, Update opens the App Store -->
 <div class="sheet" id="updSheet" role="dialog" aria-modal="true" aria-labelledby="updTitle" aria-describedby="updMsg" hidden>
   <div class="sheet-card" id="updCard" tabindex="-1">
-    <h2 id="updTitle">New version</h2>
+    <h2 id="updTitle" data-tz="tz.common.newversion.title.text">New version</h2>
     <p class="note" id="updMsg"></p>
-    <p class="note upd-note" id="updNote">Your progress and settings are kept.</p>
-    <div class="upd-prog" id="updProg" hidden><div class="upd-bar" id="updBar" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="updFill"></i></div><span class="upd-pct" id="updPct" translate="no">0%</span></div>
+    <p class="note upd-note" id="updNote" data-tz="tz.app.updkept.note">Your progress and settings are kept.</p>
+    <div class="upd-prog" id="updProg" hidden><div class="upd-bar" id="updBar" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-tz-aria="tz.app.updprogress.aria"><i id="updFill"></i></div><span class="upd-pct" id="updPct" translate="no">0%</span></div>
     <div class="upd-row">
-      <button type="button" class="ghost" id="updLater">Later</button>
-      <button type="button" class="primary" id="updNow">Update</button>
+      <button type="button" class="ghost" id="updLater" data-tz="tz.app.updlater.button.text">Later</button>
+      <button type="button" class="primary" id="updNow" data-tz="tz.common.update.button.text">Update</button>
     </div>
   </div>
 </div>
@@ -406,7 +406,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <p class="note" id="boardNote">Words tested in the last 7 days</p>
     <div id="boardBody"></div>
     </div>
-    <button type="button" class="sheet-done" id="boardDone">Done</button>
+    <button type="button" class="sheet-done" id="boardDone" data-tz="tz.common.done.button.text">Done</button>
   </div>
 </div>
 <!-- SIGN IN WITH GOOGLE: what it means, asked every time before Google is opened (user's request, 2026-11-12) -->
@@ -415,20 +415,20 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <h2 id="gTitle"><span class="by-google">Sign in with Google</span><span class="by-apple" hidden>Sign in with Apple</span></h2>
     <p id="gTextApple" class="by-apple" hidden>Signing in with Apple lets your progress follow you to your other devices. Apple tells Typing Zen your name and e-mail address (or a private relay address if you choose to hide it), and your progress and Spelling Bee rounds are saved with Google (Firebase, in Sydney, Australia), which Typing Zen uses for syncing. Your name and e-mail address are not saved there. You can delete it all in Settings: Delete my synced data.</p>
     <p id="gText" class="by-google">Signing in with Google lets your progress follow you to your other devices. Google tells Typing Zen your name, e-mail address and profile picture, and your progress and Spelling Bee rounds are saved with Google (Firebase, in Sydney, Australia). Your name and e-mail address are not saved there. You can delete it all in Settings: Delete my data from Google.</p>
-    <p><a id="gLink" href="docs/privacy.html" target="_blank" rel="noopener">Read the full policy</a></p>
+    <p><a id="gLink" href="docs/privacy.html" target="_blank" rel="noopener" data-tz="tz.common.readpolicy.link.text">Read the full policy</a></p>
     <div class="share-actions">
-      <button type="button" class="primary" id="gContinue">Continue</button>
-      <button type="button" class="ghost" id="gCancel">Cancel</button>
+      <button type="button" class="primary" id="gContinue" data-tz="tz.common.continue.button.text">Continue</button>
+      <button type="button" class="ghost" id="gCancel" data-tz="tz.common.cancel.button.text">Cancel</button>
     </div>
   </div>
 </div>
 <!-- PRIVACY POLICY: must be accepted before the app runs; the date is <html data-pp> (tools/version.py pp) -->
 <div class="sheet pp-sheet" id="ppSheet" role="dialog" aria-modal="true" aria-labelledby="ppTitle" aria-describedby="ppText" hidden>
   <div class="sheet-card" id="ppCard" tabindex="-1">
-    <h2 id="ppTitle">Privacy policy</h2>
+    <h2 id="ppTitle" data-tz="tz.common.privacypolicy.title.text">Privacy policy</h2>
     <p class="note pp-date" id="ppDate"></p>
     <p id="ppText">Typing Zen keeps your progress on this device. The full policy explains what is stored, where, and how to delete it.</p>
-    <p><a id="ppLink" href="docs/privacy.html" target="_blank" rel="noopener">Read the full policy</a></p>
+    <p><a id="ppLink" href="docs/privacy.html" target="_blank" rel="noopener" data-tz="tz.common.readpolicy.link.text">Read the full policy</a></p>
     <p class="pp-need" id="ppNeed" role="alert" hidden>The app needs your agreement to the privacy policy to run.</p>
     <div class="share-actions">
       <button type="button" class="primary" id="ppAccept">Accept</button>
@@ -440,6 +440,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <script src="words-da.js?v=1.24"></script>
 <script src="words-zh.js?v=1.24"></script>
 <script src="data.js?v=1.24"></script>
+<script src="copy.js?v=1.24"></script>
 <script src="app.js?v=1.24"></script>
 </body>
 </html>

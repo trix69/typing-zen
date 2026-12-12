@@ -33,6 +33,7 @@ made-up users, so none of them changes anyone's real progress.
 | google, multi, homeapp, reset | Google sign-in and sync, two accounts on one device, home-screen sign-in, Clear history |
 | remove | Log out and Remove account |
 | board | sharing and the ranking board |
+| copy | copy.js: both languages, key grammar, every key asked for and none orphaned, index.html's inline English = COPY.en, every screen in en and da with no missing key (`COPY_DUMP=file` writes the screens' text for a before/after diff) |
 | update | the update question on opening and from Check for updates (no reload until Update), Automatic update check On/Off, Buy me a coffee |
 | privacy | the privacy policy screen: first run, Decline, re-acceptance, #pp=reset, Danish, small screens, offline with no requests, docs/privacy.html with the service worker |
 | erase | Delete my data from Google: asked twice, everything of the account deleted, Google refusing, offline |
