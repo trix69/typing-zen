@@ -1312,7 +1312,7 @@
     const other = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser|DuckDuckGo|GSA\/|FBAN|FBAV|Instagram|Line\/|MicroMessenger|QQ\/|Weibo|Twitter|Snapchat/i.test(ua) || !/Safari\//.test(ua);
     const home = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     if (!IOS || !other || home || IOS_APP || window.TZiOSApp) return;
-    if (!/iPhone|iPod/.test(ua)) $("#getAppTxt").textContent = "Get the iPad app"; // an iPad asks for desktop sites (Macintosh)
+    if (!/iPhone|iPod/.test(ua)) { $("#getAppTxt").dataset.tz = "tz.home.getipad.button.text"; $("#getAppTxt").textContent = t("tz.home.getipad.button.text"); } // an iPad asks for desktop sites (Macintosh)
     $("#getApp").hidden = false;
   })();
   if (IOS_APP) {
@@ -3308,18 +3308,28 @@
     const keyed = new Set();
     for (const el of document.querySelectorAll("[data-tz]")) {
       const n = [...el.childNodes].find((x) => x.nodeType === 3 && x.nodeValue.trim());
-      if (n) { PAGE_KEYS.push([n, null, el.dataset.tz]); keyed.add(n); }
+      if (n) { PAGE_KEYS.push([el, null, "tz", n, el.dataset.tz]); keyed.add(n); }
     }
     for (const [slot, a] of Object.entries(TZ_ATTRS))
-      for (const el of document.querySelectorAll(`[data-tz-${slot}]`)) PAGE_KEYS.push([el, a, el.getAttribute(`data-tz-${slot}`)]);
+      for (const el of document.querySelectorAll(`[data-tz-${slot}]`)) PAGE_KEYS.push([el, a, `tz-${slot}`]);
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n; (n = walk.nextNode());) if (n.nodeValue.trim() && !keyed.has(n)) PAGE_TEXT.push([n, null, n.nodeValue]);
     for (const a of Object.values(TZ_ATTRS))
       for (const el of document.querySelectorAll(`[${a}]`)) if (!PAGE_KEYS.some(([x, y]) => x === el && y === a)) PAGE_TEXT.push([el, a, el.getAttribute(a)]);
   })();
   function translatePage() {
-    for (const [node, attr, key] of PAGE_KEYS) {
-      if (attr) { node.setAttribute(attr, t(key)); continue; }
+    // The key is read from the element each time. Text the code has since replaced is the code's (Continue as
+    // <name>), unless the code also gave the element another data-tz (the iPad's Get the app): then the copy goes
+    // into the element's first text node with words.
+    for (const [el, attr, data, first, was] of PAGE_KEYS) {
+      const key = el.getAttribute("data-" + data);
+      if (attr) { el.setAttribute(attr, t(key)); continue; }
+      let node = first;
+      if (first.parentNode !== el) {
+        if (key === was) continue;
+        node = [...el.childNodes].find((x) => x.nodeType === 3 && x.nodeValue.trim());
+        if (!node) { el.textContent = t(key); continue; }
+      }
       const v = node.nodeValue, core = v.trim();
       node.nodeValue = v.replace(core, () => t(key));
     }

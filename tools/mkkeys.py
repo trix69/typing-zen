@@ -406,7 +406,7 @@ def apply(area, tsv):
     dropped = 0
     for en in list(da):
         if en not in left_en:
-            pat = re.compile(r"\n  " + re.escape(js_str(en)) + r": [^\n]*,(?=\n)")
+            pat = re.compile(r"\n  " + re.escape(js_str(en)) + r":(?: |\n +)[^\n]*,(?=\n)")  # the Danish on the same line or the next
             data, n = pat.subn("", data)
             if n != 1:
                 sys.exit(f"data.js: DA_TEXT entry {en!r} not found once")
