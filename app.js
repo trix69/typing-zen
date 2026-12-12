@@ -1195,9 +1195,9 @@
     else $("#boardBtn").hidden = true;
     $("#stars").innerHTML = [1, 2, 3].map((i) => `<span class="${i <= stars ? "" : "off"}">⭐</span>`).join("");
     const who = profile.name ? `, ${escapeHtml(profile.name)}` : "";
-    $("#resTitle").innerHTML = !done ? tx(`Time's up${who}! No words this time.`, `Tiden er gået${who}! Ingen ord denne gang.`)
-      : (stars === 3 ? tx(`Wonderful${who}!`, `Fantastisk${who}!`) : stars === 2 ? tx(`Well done${who}!`, `Godt gået${who}!`)
-        : tx(`Good effort${who}!`, `Flot kæmpet${who}!`)) + (newBest ? tx(" New best speed!", " Ny rekordfart!") : "");
+    $("#resTitle").innerHTML = !done ? t("tz.results.timesupnowords.text", { who: who })
+      : (stars === 3 ? t("tz.results.wonderful.text", { who: who }) : stars === 2 ? t("tz.results.welldone.text", { who: who })
+        : t("tz.results.goodeffort.text", { who: who })) + (newBest ? t("tz.results.newbestspeed.text") : "");
     $("#resWpm").textContent = speed;
     $("#resAcc").textContent = done ? acc + "%" : "–"; // nothing typed: no accuracy to claim
     $("#resItems").textContent = game.items.length;
@@ -1217,9 +1217,9 @@
     const list = (label, cls, words, mark = "") => (words.length
       ? `<div class="label">${label}</div><div class="tricky-list ${cls}">${words.map((w) => `<span>${mark}${escapeHtml(w)}</span>`).join("")}</div>` : "");
     $("#resTricky").innerHTML = game.mode === "spell"
-      ? list(tx("New words mastered", "Nye ord mestret"), "mastered", masteredNow, "★ ") + list(t("tz.common.rightfirsttry.text"), "right", rightOnly) +
-        list(tx("Needs more practice", "Skal øves mere"), "again", [...game.missed])
-      : list(tx("Words to practise again", "Ord at øve igen"), "", [...game.missed]);
+      ? list(t("tz.results.newwordsmastered.heading.text"), "mastered", masteredNow, "★ ") + list(t("tz.common.rightfirsttry.text"), "right", rightOnly) +
+        list(t("tz.results.needsmorepractice.heading.text"), "again", [...game.missed])
+      : list(t("tz.results.practiseagain.title.text"), "", [...game.missed]);
     // Practice ends with Home only: there is no round to play again (user's request, 2026-11-01).
     $("#againBtn").hidden = game.mode === "practise";
     show("results");
