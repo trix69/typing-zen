@@ -3,10 +3,14 @@
 
   const $ = (s) => document.querySelector(s);
   const ROUND = { warm: 5, words: 10, spell: 10, sentences: 10, fixit: 10, tricky: 10 };
-  const TITLES = {
-    warm: ["⌨️ Warm-up", "⌨️ Opvarmning"], words: ["🌼 Word Garden", "🌼 Ordhaven"], spell: ["🐝 Spelling Bee", "🐝 Stavebien"],
-    sentences: ["🌊 Sentence Stream", "🌊 Sætningsstrømmen"], fixit: ["🔧 Fix-It", "🔧 Ret fejlen"],
-    tricky: ["🎯 Tricky Words", "🎯 Svære ord"], practise: ["✏️ Practice", "✏️ Øvelse"],
+  const TITLES = { // the game names with their emoji, by key in copy.js
+    warm: "tz.play.title.warm.text",
+    words: "tz.play.title.words.text",
+    spell: "tz.play.title.spell.text",
+    sentences: "tz.play.title.sentences.text",
+    fixit: "tz.play.title.fixit.text",
+    tricky: "tz.play.title.tricky.text",
+    practise: "tz.play.title.practise.text",
   };
   // Practice (user's request, 2026-10-27): the words of one day that weren't right first try in Spelling Bee.
   // Each word is shown and typed until it has been typed PRACTISE_REPS times with no wrong key.
@@ -20,8 +24,7 @@
   const ENDING = 0.025;
   // When time runs out mid-word, Luke gets up to 10 s more to finish that word (user's request, 2026-10-26).
   const GRACE = 10000;
-  const PRAISE = ["Lovely!", "Brilliant!", "Smooth!", "Nice and calm.", "Great typing!", "Spot on!"];
-  const PRAISE_DA = ["Dejligt!", "Fantastisk!", "Flot!", "Roligt og fint.", "Godt skrevet!", "Lige i øjet!"];
+  const PRAISE = ["tz.play.praise1.text", "tz.play.praise2.text", "tz.play.praise3.text", "tz.play.praise4.text", "tz.play.praise5.text", "tz.play.praise6.text"]; // keys in copy.js
 
   // ---------- Saved progress (per browser) ----------
   // Several people can use Typing Zen in one browser. typingZen.v2 holds { current, users: { id: profile } };
@@ -557,8 +560,8 @@
   // A word letter by letter, for Practice (user's request, 2026-11-01): "joyfully" → "J O Y F U L L Y".
   // Capitals, so voices say each letter's name; an apostrophe or hyphen is said by name. Spaces, not commas,
   // between them, so the letters come without a pause between each (user's request, 2026-11-01).
-  const spelledOut = (w) => [...w].map((c) => (c === "'" ? tx("apostrophe", "apostrof") : c === "-" ? tx("hyphen", "bindestreg")
-    : c === " " ? tx("space", "mellemrum") : c.toUpperCase())).join(" ");
+  const spelledOut = (w) => [...w].map((c) => (c === "'" ? t("tz.play.apostrophe.text") : c === "-" ? t("tz.play.hyphen.text")
+    : c === " " ? t("tz.play.space.text") : c.toUpperCase())).join(" ");
   // Practice: the word, then its spelling 0.3 s later (user's request, 2026-11-01: a shorter pause than 1 s).
   // In Chinese the word is said again instead: a Mandarin voice reading pinyin letters makes no sense.
   const sayThenSpell = (w) => (ZH() ? speakGap(600, w, w) : speakGap(300, w, spelledOut(w)));
@@ -627,7 +630,7 @@
     const at = findWord(sentence, word);
     if (at < 0) return escapeHtml(sentence);
     // One underscore per letter, so the gap matches the length of the word.
-    const gap = `<span class="gap" aria-label="${word.length} ${tx("letters", "bogstaver")}">${"_".repeat(word.length)}</span>`;
+    const gap = `<span class="gap" aria-label="${t("tz.play.letters.aria", { n: word.length })}">${"_".repeat(word.length)}</span>`;
     return escapeHtml(sentence.slice(0, at)) + gap + escapeHtml(sentence.slice(at + word.length));
   }
   // A Chinese word's example sentence (user's request, 2026-11-04), with the word marked in it.
@@ -638,7 +641,7 @@
       : escapeHtml(it.sentence.slice(0, at)) + `<mark>${escapeHtml(it.word)}</mark>` + escapeHtml(it.sentence.slice(at + it.word.length));
     return `<div class="clue zh-clue" lang="zh-CN">${s}</div>`;
   };
-  const tricky = () => tx("Tricky bit:", "Svært:");
+  const tricky = () => t("tz.play.trickybit.text");
   const tip = (it) => (it.why ? `<div class="why">${tricky()} ${escapeHtml(it.why)}</div>` : "");
 
   // ---------- Warm-up drills ----------
@@ -679,19 +682,19 @@
   const REACHES = ["fr", "fv", "ft", "fg", "fb", "ju", "jm", "jy", "jh", "jn", "de", "dc", "ki", "k,", "sw", "sx", "lo", "l.", "aq", "az"];
   const W = () => (DA() ? WARMUP_DA : WARMUP); // Chinese uses the English drills (the English keyboard)
   const WARMUP_KINDS = [
-    ["Home row: keep your fingers on the F and J bumps", "Grundrækken: hold fingrene på knopperne på F og J", () => randomLetters(tx("asdfghjkl", "asdfghjklæø"), 5, 3)],
-    ["Home row words", "Ord på grundrækken", () => pickN(W().homeWords, 4).join(" ")],
-    ["Top row: reach up and come back home", "Øverste række: ræk op, og kom hjem igen", () => randomLetters(tx("qwertyuiop", "qwertyuiopå"), 5, 3)],
-    ["Top row words", "Ord på øverste række", () => pickN(W().topWords, 4).join(" ")],
-    ["Bottom row: reach down and come back home", "Nederste række: ræk ned, og kom hjem igen", () => randomLetters("zxcvbnm", 5, 3)],
-    ["Bottom row words", "Ord på nederste række", () => pickN(W().bottomWords, 4).join(" ")],
-    ["Finger reaches: start and finish on the home key", "Fingerræk: start og slut på grundtasten",
+    ["tz.play.warm.homerow.text", () => randomLetters(tx("asdfghjkl", "asdfghjklæø"), 5, 3)],
+    ["tz.play.warm.homewords.text", () => pickN(W().homeWords, 4).join(" ")],
+    ["tz.play.warm.toprow.text", () => randomLetters(tx("qwertyuiop", "qwertyuiopå"), 5, 3)],
+    ["tz.play.warm.topwords.text", () => pickN(W().topWords, 4).join(" ")],
+    ["tz.play.warm.bottomrow.text", () => randomLetters("zxcvbnm", 5, 3)],
+    ["tz.play.warm.bottomwords.text", () => pickN(W().bottomWords, 4).join(" ")],
+    ["tz.play.warm.reaches.text",
       () => pickN([...REACHES, tx(";p", "æå")], 5).map((r) => r[0] + r[1] + r[0]).join(" ")],
-    ["Numbers: use the finger above each home key", "Tal: brug fingeren over hver grundtast", () => repeat(4, () => String(10 + Math.floor(Math.random() * 90)))],
-    ["Capital letters: Shift with the other hand", "Store bogstaver: Skift med den anden hånd", () => pickN(W().names, 4).join(" ")],
-    ["Punctuation", "Tegnsætning", () => pickN(W().phrases, 2).join(" ")],
-    ["Every letter of the alphabet", "Alle alfabetets bogstaver", () => pick(W().pangrams)],
-    ["Words from your level", "Ord fra dit niveau",
+    ["tz.play.warm.numbers.text", () => repeat(4, () => String(10 + Math.floor(Math.random() * 90)))],
+    ["tz.play.warm.capitals.text", () => pickN(W().names, 4).join(" ")],
+    ["tz.play.warm.punctuation.text", () => pickN(W().phrases, 2).join(" ")],
+    ["tz.play.warm.alphabet.text", () => pick(W().pangrams)],
+    ["tz.play.warm.levelwords.text",
       () => pickN(currentBucket().words.map((w) => (w[5] || w[0]).replace(/ /g, "")).filter((w) => /^[a-zæøå]{3,7}$/.test(w)), 4).join(" ")],
   ];
 
@@ -701,7 +704,7 @@
     switch (mode) {
       case "warm":
         // Five different kinds of drill each round, each freshly made.
-        return shuffle(WARMUP_KINDS).slice(0, n).map(([en, da, make]) => ({ tag: tx(en, da), target: make() }));
+        return shuffle(WARMUP_KINDS).slice(0, n).map(([key, make]) => ({ tag: t(key), target: make() }));
       case "words": {
         // Picked like Spelling Bee's words; words learned here in the last 7 days and not yet spelled in Spelling Bee
         // wait, so the garden doesn't keep teaching the same words (user's request, 2026-11-01).
@@ -781,7 +784,7 @@
       res: mode === "spell" ? resultsIn(profile, currentBucket().name) : {}, newMastered: new Set() };
     game.minutes = mode === "spell" ? LENGTHS[length] || LENGTHS.long : 0;
     if (game.minutes) game.endsAt = Date.now() + game.minutes * 60000;
-    $("#modeTitle").textContent = tx(...TITLES[mode]);
+    $("#modeTitle").textContent = t(TITLES[mode]);
     $("#trail").innerHTML = game.endsAt ? '<i class="time"><b></b></i>' : items.map(() => "<i></i>").join("");
     $("#clock").hidden = !game.endsAt;
     $("#muteBtn").hidden = mode === "spell" || mode === "practise";
@@ -814,7 +817,7 @@
     }
     clock.classList.toggle("grace", !left && !!game.grace);
     // Paused inside the grace: keep showing the frozen "Finish: n" rather than 0:00.
-    if (game.pausedAt && game.grace) clock.textContent = `${tx("Finish", "Skriv færdig")}: ${Math.ceil((game.endsAt + GRACE - now) / 1000)}`;
+    if (game.pausedAt && game.grace) clock.textContent = `${t("tz.play.finish.text")}: ${Math.ceil((game.endsAt + GRACE - now) / 1000)}`;
     if (left > 0 || game.pausedAt || $("#play").hidden) return;
     // Time is up. A word he has started gets up to GRACE more to finish; one finished in that time is
     // counted, and next() then ends the game. If it isn't finished by then, it isn't counted.
@@ -824,9 +827,9 @@
       if (!game.grace) {
         game.grace = true;
         $("#msg").className = "msg";
-        $("#msg").textContent = tx("Time's up! Finish this word.", "Tiden er gået! Skriv ordet færdigt.");
+        $("#msg").textContent = t("tz.play.timesupfinish.text");
       }
-      clock.textContent = `${tx("Finish", "Skriv færdig")}: ${Math.ceil(graceLeft / 1000)}`;
+      clock.textContent = `${t("tz.play.finish.text")}: ${Math.ceil(graceLeft / 1000)}`;
       clock.classList.add("grace");
       return;
     }
@@ -876,42 +879,42 @@
   function renderCard(it) {
     const card = $("#card");
     const m = game.mode;
-    const means = tx("means", "betyder");
+    const means = t("tz.play.means.text");
     if (m === "warm") {
       card.innerHTML = `<div class="tagline">${escapeHtml(it.tag)}</div>`;
     } else if (it.type && (m === "spell" || m === "tricky")) {
       // Chinese: the characters, their meaning and the example sentence with the word marked. The line shows each
       // syllable's tone mark above its letter as a hint (renderLine), not the pinyin itself (user's requests, 2026-11-04).
       card.innerHTML = `<div class="hanzi" lang="zh-CN">${escapeHtml(it.word)}</div>
-        <div class="meaning">${tx("It means", "Det betyder")} ${escapeHtml(it.meaning)}</div>
+        <div class="meaning">${t("tz.play.itmeans.text")} ${escapeHtml(it.meaning)}</div>
         ${zhSentence(it)}
-        <div class="tools"><button class="ghost" data-say="word">🔊 ${tx("Hear the word", "Hør ordet")}</button>${it.sentence ? `<button class="ghost" data-say="sentence">🔊 ${tx("Hear the sentence", "Hør sætningen")}</button>` : ""}</div>`;
+        <div class="tools"><button class="ghost" data-say="word">🔊 ${t("tz.play.hearword.text")}</button>${it.sentence ? `<button class="ghost" data-say="sentence">🔊 ${t("tz.play.hearsentence.text")}</button>` : ""}</div>`;
     } else if (it.type) {
       // Chinese, shown (Word Garden, Practice): the characters, their pinyin with tones and the meaning.
-      card.innerHTML = (m === "practise" ? `<div class="tagline">${tx(`Type it ${PRACTISE_REPS} times with no mistakes`, `Skriv det ${PRACTISE_REPS} gange uden fejl`)}</div>
+      card.innerHTML = (m === "practise" ? `<div class="tagline">${t("tz.play.typerepstimes.text", { reps: PRACTISE_REPS })}</div>
         <div class="reps" role="img" aria-label="${repsSaid(it)}">${repsDots(it)}</div>` : "") +
         `<div class="hanzi" lang="zh-CN">${escapeHtml(it.word)}</div>
         <div class="pinyin">${escapeHtml(it.pinyin)}</div>
-        <div class="meaning">${tx("It means", "Det betyder")} ${escapeHtml(it.meaning)}</div>
+        <div class="meaning">${t("tz.play.itmeans.text")} ${escapeHtml(it.meaning)}</div>
         ${zhSentence(it)}
-        <div class="tools"><button class="ghost" data-say="word">🔊 ${tx("Hear it", "Hør det")}</button>${it.sentence ? `<button class="ghost" data-say="sentence">🔊 ${tx("Hear the sentence", "Hør sætningen")}</button>` : ""}</div>`;
+        <div class="tools"><button class="ghost" data-say="word">🔊 ${t("tz.play.hear.text")}</button>${it.sentence ? `<button class="ghost" data-say="sentence">🔊 ${t("tz.play.hearsentence.text")}</button>` : ""}</div>`;
     } else if (m === "words") {
       card.innerHTML = `<div class="meaning"><b>${escapeHtml(it.word)}</b> ${means} ${escapeHtml(it.meaning)}</div>
         ${tip(it)}
-        <div class="tools"><button class="ghost" data-say="word">🔊 ${tx("Hear it again", "Hør det igen")}</button></div>`;
+        <div class="tools"><button class="ghost" data-say="word">🔊 ${t("tz.play.hearagain.text")}</button></div>`;
     } else if (m === "practise") {
-      card.innerHTML = `<div class="tagline">${tx(`Type it ${PRACTISE_REPS} times with no mistakes`, `Skriv det ${PRACTISE_REPS} gange uden fejl`)}</div>
+      card.innerHTML = `<div class="tagline">${t("tz.play.typerepstimes.text", { reps: PRACTISE_REPS })}</div>
         <div class="reps" role="img" aria-label="${repsSaid(it)}">${repsDots(it)}</div>
         ${it.meaning ? `<div class="meaning"><b>${escapeHtml(it.word)}</b> ${means} ${escapeHtml(it.meaning)}</div>` : ""}
-        <div class="tools"><button class="ghost" data-say="word">🔊 ${tx("Hear it", "Hør det")}</button></div>`;
+        <div class="tools"><button class="ghost" data-say="word">🔊 ${t("tz.play.hear.text")}</button></div>`;
     } else if (m === "spell" || m === "tricky") {
-      card.innerHTML = `<div class="meaning">${tx("It means", "Det betyder")} ${escapeHtml(it.meaning)}</div>
+      card.innerHTML = `<div class="meaning">${t("tz.play.itmeans.text")} ${escapeHtml(it.meaning)}</div>
         <div class="clue">${blankOut(it.sentence, it.word)}</div>
-        <div class="tools"><button class="ghost" data-say="word">🔊 ${tx("Hear the word", "Hør ordet")}</button><button class="ghost" data-say="sentence">🔊 ${tx("Hear the sentence", "Hør sætningen")}</button></div>`;
+        <div class="tools"><button class="ghost" data-say="word">🔊 ${t("tz.play.hearword.text")}</button><button class="ghost" data-say="sentence">🔊 ${t("tz.play.hearsentence.text")}</button></div>`;
     } else if (m === "sentences") {
-      card.innerHTML = `<div class="tagline">${tx("Remember the capital letter and the full stop", "Husk det store bogstav og punktummet")}</div>
+      card.innerHTML = `<div class="tagline">${t("tz.play.remembercapitalletter.text")}</div>
         <div class="meaning"><b>${escapeHtml(it.word)}</b> ${means} ${escapeHtml(it.meaning)}</div>
-        <div class="tools"><button class="ghost" data-say="sentence">🔊 ${tx("Hear it again", "Hør det igen")}</button></div>`;
+        <div class="tools"><button class="ghost" data-say="sentence">🔊 ${t("tz.play.hearagain.text")}</button></div>`;
     } else if (m === "fixit") {
       card.innerHTML = `<div class="tagline">${escapeHtml(it.tag)} · find the mistake</div>
         <div class="wrong">${escapeHtml(it.wrong)}</div>
@@ -956,9 +959,15 @@
   }
   const vis = (ch) => escapeHtml(ch); // a space stays a normal-width space, even when it is next
 
-  const FINGER_DA = {
-    "left pinky": "venstre lillefinger", "left ring": "venstre ringfinger", "left middle": "venstre langfinger", "left index": "venstre pegefinger",
-    "right index": "højre pegefinger", "right middle": "højre langfinger", "right ring": "højre ringfinger", "right pinky": "højre lillefinger",
+  const FINGER_KEY = { // "Use your … finger", by key in copy.js
+    "left pinky": "tz.play.finger.leftpinky.text",
+    "left ring": "tz.play.finger.leftring.text",
+    "left middle": "tz.play.finger.leftmiddle.text",
+    "left index": "tz.play.finger.leftindex.text",
+    "right index": "tz.play.finger.rightindex.text",
+    "right middle": "tz.play.finger.rightmiddle.text",
+    "right ring": "tz.play.finger.rightring.text",
+    "right pinky": "tz.play.finger.rightpinky.text",
   };
   function showNextKey() {
     document.querySelectorAll(".kbd .next").forEach((k) => k.classList.remove("next"));
@@ -967,26 +976,25 @@
     const finger = $("#finger");
     if (!ch || game.wait) { finger.textContent = ""; return; }
     if (it.hidden && !game.revealed) {
-      finger.textContent = game.mode === "fixit" ? tx("Type the fixed sentence from the start.", "Skriv den rettede sætning fra begyndelsen.")
+      finger.textContent = game.mode === "fixit" ? t("tz.play.typefixedsentence.text")
         : it.type ? "Type its pinyin, without tones (ü is v). Press 🔊 to hear it again."
-        : tx("Spell it from memory. Press 🔊 to hear it again.", "Stav det udenad. Tryk på 🔊 for at høre det igen.");
+        : t("tz.play.spellfrommemory.text");
       return;
     }
     const { key, shift } = baseKey(ch);
     keyEl(key)?.classList.add("next");
     const f = fingerOf[key] || "";
-    let text = f === "thumb" ? tx("Space bar: either thumb", "Mellemrumstasten: en af tommelfingrene")
-      : tx(`Use your ${f} finger`, `Brug ${FINGER_DA[f] || f}`);
+    let text = f === "thumb" ? t("tz.play.spacebareither.text")
+      : (FINGER_KEY[f] ? t(FINGER_KEY[f]) : tx(`Use your ${f} finger`, `Brug ${f}`)) // a key with no finger (none on the layouts);
     if (shift && capsOn) {
       // Caps Lock is on, so this is a lower-case letter: either Shift will do.
       keyEl("shift-l").classList.add("next");
       keyEl("shift-r").classList.add("next");
-      text += tx(" and hold either Shift (Caps Lock is on)", " og hold en af Skift-tasterne nede (Caps Lock er slået til)");
+      text += t("tz.play.holdeithershift.text");
     } else if (shift) {
       const side = f.startsWith("left") ? "r" : "l";
       keyEl("shift-" + side).classList.add("next");
-      text += tx(` and hold Shift with your ${side === "l" ? "left" : "right"} pinky`,
-        ` og hold Skift nede med ${side === "l" ? "venstre" : "højre"} lillefinger`);
+      text += t(side === "l" ? "tz.play.shiftleft.text" : "tz.play.shiftright.text");
     }
     finger.textContent = text;
   }
@@ -1035,7 +1043,7 @@
       const line = $("#line");
       line.classList.remove("shake"); void line.offsetWidth; line.classList.add("shake");
       if (k) { k.classList.add("miss"); setTimeout(() => k.classList.remove("miss"), 200); }
-      if (it.hidden && game.revealed) $("#msg").textContent = tx("Here's a hint: type the orange letter.", "Her er et hint: skriv det orange bogstav.");
+      if (it.hidden && game.revealed) $("#msg").textContent = t("tz.play.hereshint.text");
       // Practice: a go with any wrong key doesn't count, but the word keeps the goes it has (user's requests,
       // 2026-11-01; it used to start the 5 again). complete() just doesn't add one.
     }
@@ -1108,7 +1116,7 @@
     }
 
     const msg = $("#msg");
-    const praise = !missed ? pick(tx(PRAISE, PRAISE_DA)) : tx("Done. Keep going!", "Klaret. Fortsæt!");
+    const praise = !missed ? t(pick(PRAISE)) : t("tz.play.donekeepgoing.text");
     if (game.mode === "fixit") {
       msg.className = "msg good";
       msg.innerHTML = `✓ Fixed it! <span class="rule">${escapeHtml(it.rule)}</span><span class="rule">Press <kbd>Enter</kbd> for the next one.</span>`;
@@ -1116,8 +1124,8 @@
     } else if (game.mode === "practise") {
       msg.className = "msg good";
       msg.textContent = missed ? tx(`Not counted: there was a slip. Still ${it.reps} of ${PRACTISE_REPS}. Type it again.`, `Tæller ikke: der var en fejl. Stadig ${it.reps} af ${PRACTISE_REPS}. Skriv det igen.`)
-        : it.reps < PRACTISE_REPS ? `✓ ${it.reps} ${tx("of", "af")} ${PRACTISE_REPS}. ${praise}`
-        : `✓ ${it.word}: ${tx(`all ${PRACTISE_REPS} done!`, `alle ${PRACTISE_REPS} klaret!`)} ${praise}`;
+        : it.reps < PRACTISE_REPS ? `${t("tz.play.counter.text", { done: it.reps, reps: PRACTISE_REPS })} ${praise}`
+        : `✓ ${it.word}: ${t("tz.play.allrepsdone.note", { reps: PRACTISE_REPS })} ${praise}`;
       setTimeout(next, missed ? 1200 : 700);
     } else {
       msg.className = "msg good";
@@ -1279,9 +1287,9 @@
     const b = $("#muteBtn");
     b.innerHTML = profile.mute ? SOUND_OFF : SOUND_ON;
     b.classList.toggle("muted", profile.mute);
-    b.setAttribute("aria-label", profile.mute ? tx("Sound is off. Turn sound on", "Lyden er slået fra. Slå lyden til")
-      : tx("Sound is on. Turn sound off", "Lyden er slået til. Slå lyden fra"));
-    b.title = profile.mute ? tx("Sound off", "Lyd fra") : tx("Sound on", "Lyd til");
+    b.setAttribute("aria-label", profile.mute ? t("tz.play.soundoff.aria")
+      : t("tz.play.soundon.aria"));
+    b.title = profile.mute ? t("tz.play.soundoff.title") : t("tz.play.soundon.text");
   }
 
   // ---------- Device keyboard (touch screens) ----------
@@ -1326,7 +1334,7 @@
   }
   function kbdLabel() {
     const b = $("#kbdToggle"), on = $("#play").classList.contains("native");
-    b.setAttribute("aria-label", on ? tx("Use the on-screen keyboard", "Brug skærmtastaturet") : tx("Use the device keyboard", "Brug enhedens tastatur"));
+    b.setAttribute("aria-label", on ? t("tz.play.usescreenkeyboard.text") : t("tz.play.usedevicekeyboard.text"));
     b.title = b.getAttribute("aria-label");
   }
   typer.addEventListener("input", () => {
@@ -1423,7 +1431,7 @@
     msg.className = "msg";
     msg.innerHTML = tx(`Leave this round? Press <kbd>Esc</kbd> again to go home, or keep typing to stay.`,
       `Forlad runden? Tryk på <kbd>Esc</kbd> igen for at gå hjem, eller skriv videre for at blive.`) +
-      (game.endsAt ? ` <span class="rule">${tx("The clock is paused.", "Uret er sat på pause.")}</span>` : "");
+      (game.endsAt ? ` <span class="rule">${t("tz.play.clockpaused.text")}</span>` : "");
     pauseClock();
   }
 

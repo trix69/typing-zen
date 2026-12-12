@@ -75,11 +75,6 @@ const DA_TEXT = {
   "Top spellers this week": "Ugens bedste stavere",
   "Words tested in the last 7 days": "Testede ord de sidste 7 dage",
   "new words mastered": "nye ord mestret",
-  "← Home": "← Hjem",
-  "Time left": "Tid tilbage",
-  "wpm ·": "ord/min ·",
-  "Progress": "Fremskridt",
-  "Type here": "Skriv her",
   "Round complete": "Runden er slut",
   "right first try": "rigtigt i første forsøg",
   "needs more practice": "skal øves mere",
@@ -145,5 +140,4 @@ const DA_TEXT = {
   "Signing in and syncing progress need the internet.": "Login og synkronisering af fremskridt kræver internet.",
   "No install icon? Open the browser menu and choose Install Typing Zen. In Safari on a Mac, use File, then Add to Dock. Firefox cannot install apps; keep a bookmark instead.":
     "Intet installationsikon? Åbn browserens menu, og vælg Installer Typing Zen. I Safari på en Mac skal du vælge Arkiv og så Føj til Dock. Firefox kan ikke installere apps; brug et bogmærke i stedet.",
-  "🐝 Spelling Bee": "🐝 Stavebien",
 };

@@ -174,20 +174,20 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   <!-- PLAY -->
   <section id="play" class="screen" hidden>
     <div class="topbar">
-      <button class="ghost" id="backBtn">← Home</button>
+      <button class="ghost" id="backBtn" data-tz="tz.play.home.button.text">← Home</button>
       <div class="title" id="modeTitle"></div>
-      <div class="clock" id="clock" role="timer" aria-label="Time left" hidden></div>
-      <div class="live"><span id="liveWpm">0</span> wpm · <span id="liveAcc">100</span>%</div>
+      <div class="clock" id="clock" role="timer" aria-label="Time left" hidden data-tz-aria="tz.play.timeleft.aria"></div>
+      <div class="live" data-tz="tz.play.wpm.text"><span id="liveWpm">0</span> wpm · <span id="liveAcc">100</span>%</div>
       <button class="ghost sound" id="muteBtn"></button>
     </div>
-    <div class="trail" id="trail" aria-label="Progress"></div>
+    <div class="trail" id="trail" aria-label="Progress" data-tz-aria="tz.play.progress.aria"></div>
 
     <div class="stage">
       <div class="card" id="card"></div>
       <div class="line" id="line"></div>
       <div class="msg" id="msg" aria-live="polite"></div>
       <!-- Touch screens type through this hidden box, which brings up the device's own keyboard. -->
-      <input class="typer" id="typer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Type here">
+      <input class="typer" id="typer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Type here" data-tz-aria="tz.play.typehere.aria">
     </div>
 
     <div class="finger" id="finger"></div>
@@ -358,7 +358,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <!-- SPELLING BEE: how long (user's request, 2026-10-28) -->
 <div class="sheet" id="lenSheet" role="dialog" aria-modal="true" aria-labelledby="lenTitle" hidden>
   <div class="sheet-card" id="lenCard" tabindex="-1">
-    <h2 id="lenTitle">🐝 Spelling Bee</h2>
+    <h2 id="lenTitle" data-tz="tz.play.spellingbee.title.text">🐝 Spelling Bee</h2>
     <div class="len-choices" id="lenChoices"></div>
     <button type="button" class="sheet-done" id="lenCancel" data-tz="tz.common.cancel.button.text">Cancel</button>
   </div>

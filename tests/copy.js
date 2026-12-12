@@ -101,7 +101,8 @@ const holes = (s) => [...s.matchAll(/\{([a-z0-9]+)\}/g)].map((m) => m[1]).sort()
           for (const a of ['aria-label', 'title', 'placeholder', 'alt']) for (const el of document.querySelectorAll(`[${a}]`)) out.push(`${path(el)} @${a} | ${el.getAttribute(a)}`);
           return out;
         });
-        for (const l of lines) if (!/^voiceSel>option /.test(l)) dump.push(`${lang} ${screen} ${l}`); // the device's voices: data, and listed late
+        // The device's voices are data, listed late; the clock's m:ss can tick between two runs (not copy).
+        for (const l of lines) if (!/^voiceSel>option /.test(l)) dump.push(`${lang} ${screen} ${l.replace(/^(clock>div \| )\d+:\d\d$/, '$1m:ss')}`);
         return lines.length;
       };
       const vis = (s) => q.isVisible(s);
