@@ -427,12 +427,12 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   <div class="sheet-card" id="ppCard" tabindex="-1">
     <h2 id="ppTitle" data-tz="tz.common.privacypolicy.title.text">Privacy policy</h2>
     <p class="note pp-date" id="ppDate"></p>
-    <p id="ppText">Typing Zen keeps your progress on this device. The full policy explains what is stored, where, and how to delete it.</p>
+    <p id="ppText" data-tz="tz.privacy.intro.text">Typing Zen keeps your progress on this device. The full policy explains what is stored, where, and how to delete it.</p>
     <p><a id="ppLink" href="docs/privacy.html" target="_blank" rel="noopener" data-tz="tz.common.readpolicy.link.text">Read the full policy</a></p>
-    <p class="pp-need" id="ppNeed" role="alert" hidden>The app needs your agreement to the privacy policy to run.</p>
+    <p class="pp-need" id="ppNeed" role="alert" hidden data-tz="tz.privacy.needed.text">The app needs your agreement to the privacy policy to run.</p>
     <div class="share-actions">
-      <button type="button" class="primary" id="ppAccept">Accept</button>
-      <button type="button" class="ghost" id="ppDecline">Decline</button>
+      <button type="button" class="primary" id="ppAccept" data-tz="tz.privacy.accept.button.text">Accept</button>
+      <button type="button" class="ghost" id="ppDecline" data-tz="tz.privacy.decline.button.text">Decline</button>
     </div>
   </div>
 </div>

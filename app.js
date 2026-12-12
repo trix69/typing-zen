@@ -929,7 +929,7 @@
     const box = $("#card .reps");
     if (box) { box.innerHTML = repsDots(it); box.setAttribute("aria-label", repsSaid(it)); }
   }
-  const repsSaid = (it) => tx(`${it.reps} of ${PRACTISE_REPS} done`, `${it.reps} af ${PRACTISE_REPS} klaret`);
+  const repsSaid = (it) => t("tz.play.repsdone.aria", { done: it.reps, reps: PRACTISE_REPS });
 
   function renderLine() {
     const it = game.items[game.idx];
@@ -1123,7 +1123,7 @@
       game.wait = "enter";
     } else if (game.mode === "practise") {
       msg.className = "msg good";
-      msg.textContent = missed ? tx(`Not counted: there was a slip. Still ${it.reps} of ${PRACTISE_REPS}. Type it again.`, `Tæller ikke: der var en fejl. Stadig ${it.reps} af ${PRACTISE_REPS}. Skriv det igen.`)
+      msg.textContent = missed ? t("tz.play.notcounted.text", { done: it.reps, reps: PRACTISE_REPS })
         : it.reps < PRACTISE_REPS ? `${t("tz.play.counter.text", { done: it.reps, reps: PRACTISE_REPS })} ${praise}`
         : `✓ ${it.word}: ${t("tz.play.allrepsdone.note", { reps: PRACTISE_REPS })} ${praise}`;
       setTimeout(next, missed ? 1200 : 700);
@@ -1305,8 +1305,8 @@
   const IOS_APP = window.TZiOSApp === true && !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tz);
   // Get the iPhone app (user's request, 2026-12-06, like Violin Toolkit's): Safari on an iPhone or iPad shows Apple's
   // banner (the apple-itunes-app meta); other browsers there (Chrome, Firefox, Edge, in-app browsers such as WeChat or
-  // Instagram) get this button next to View stats instead. Not in the app, not from the Home Screen. Set before
-  // translatePage reads the page's text, so the iPad wording has its Danish too.
+  // Instagram) get this button next to View stats instead. Not in the app, not from the Home Screen. An iPad
+  // gets its own key (data-tz), which translatePage() reads, so the iPad wording has its Danish too.
   (() => {
     const ua = navigator.userAgent || "";
     const other = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser|DuckDuckGo|GSA\/|FBAN|FBAV|Instagram|Line\/|MicroMessenger|QQ\/|Weibo|Twitter|Snapchat/i.test(ua) || !/Safari\//.test(ua);
@@ -1429,8 +1429,7 @@
     const msg = $("#msg");
     game.leaving = { cls: msg.className, html: msg.innerHTML };
     msg.className = "msg";
-    msg.innerHTML = tx(`Leave this round? Press <kbd>Esc</kbd> again to go home, or keep typing to stay.`,
-      `Forlad runden? Tryk på <kbd>Esc</kbd> igen for at gå hjem, eller skriv videre for at blive.`) +
+    msg.innerHTML = t("tz.play.leave.text") +
       (game.endsAt ? ` <span class="rule">${t("tz.play.clockpaused.text")}</span>` : "");
     pauseClock();
   }
@@ -1444,7 +1443,7 @@
       $(id).innerHTML = BUCKETS.map((b) => `<button type="button" role="radio" aria-checked="false" data-year="${b.name}">${b.label}</button>`).join("");
     // One button per entry in LENGTHS, so the test build's extra 5-minute choice needs no change to index.html.
     $("#lenChoices").innerHTML = Object.entries(LENGTHS).map(([id, m]) =>
-      `<button type="button" class="primary" data-length="${id}">${tx(`${m} minute${m === 1 ? "" : "s"}`, `${m} minut${m === 1 ? "" : "ter"}`)}</button>`).join("");
+      `<button type="button" class="primary" data-length="${id}">${t(m === 1 ? "tz.play.minuteone.button.text" : "tz.play.minutes.button.text", { n: m })}</button>`).join("");
     $("#segSound").innerHTML = SWITCH_LOOK.map(([id, nameKey, howKey, colour, extra]) => {
       const name = t(nameKey), how = t(howKey);
       return `<button type="button" role="radio" aria-checked="false" data-sound="${id}" aria-label="${name}" title="${name}: ${how}">${switchPicture(colour, extra)}</button>`;
@@ -2075,7 +2074,7 @@
     const now = counts[6], gain = now - masteredOf(resultsIn(u, level.name, start.getTime())).size;
     $("#masterLine").innerHTML = tx(`Mastered: <b>${pct(now)}%</b> of ${level.label} words (${now} of ${total})`,
       `Mestret: <b>${pct(now)}%</b> af ordene i ${level.label} (${now} af ${total})`) +
-      (gain > 0 ? tx(` · <b>+${gain}</b> this week`, ` · <b>+${gain}</b> denne uge`) : "");
+      (gain > 0 ? t("tz.welcome.gainweek.text", { gain }) : "");
     const top = [5, 10, 20, 25, 50, 100].find((n) => n >= Math.max(...counts.map(pct))) || 100;
     const pts = counts.map((n, i) => [((i + 0.5) / 7) * 100, 100 - ((n / total) * 100 / top) * 100]);
     $("#masterChart").innerHTML =
@@ -3068,7 +3067,7 @@
     rows = rows.filter((r) => r.words > 0 || r.id === me).sort((a, b) => b.words - a.words || a.name.localeCompare(b.name));
     const at = rows.findIndex((r) => r.id === me);
     const label = (r) => (r.id === me ? escapeHtml(u.name) : escapeHtml(r.name));
-    const wordsOf = (n) => tx(`${n} word${n === 1 ? "" : "s"}`, `${n} ord`);
+    const wordsOf = (n) => t(n === 1 ? "tz.board.wordone.text" : "tz.board.words.text", { n });
     const spot = (i, cls, medal) => (rows[i] ? `<div class="spot ${cls}${rows[i].id === me ? " me" : ""}"><span class="medal">${medal}</span>` +
       `<span class="who">${label(rows[i])}</span><span class="n">${wordsOf(rows[i].words)}</span><div class="stair">${i + 1}</div></div>` : `<div class="spot ${cls}"></div>`);
     const shown = [...new Set([3, 4, at - 1, at, at + 1])].filter((i) => i >= 3 && i < rows.length).sort((a, b) => a - b);
@@ -3252,7 +3251,7 @@
   function showPpState() {
     let saved = "";
     try { saved = localStorage.getItem(PP_KEY) || ""; } catch { /* storage unavailable */ }
-    $("#ppState").textContent = saved ? tx(`Accepted on this device: ${saved}`, `Accepteret på denne enhed: ${saved}`) : tx("Not accepted", "Ikke accepteret");
+    $("#ppState").textContent = saved ? t("tz.privacy.accepted.text", { saved: saved }) : t("tz.privacy.notaccepted.text");
   }
 
   // ---------- Language setting ----------
@@ -3300,22 +3299,17 @@
 
   // index.html's own copy, by key: an element's data-tz names its own text (its first text node with words),
   // data-tz-aria / -title / -ph / -alt its aria-label, title, placeholder and alt. The nodes are taken as they
-  // are at load, so text the code writes later is left alone (it comes from t()).
+  // are at load, so text the code writes later is left alone (it comes from t()). Nothing else in the page is
+  // translated: its other text has no words (numbers, symbols, emoji) or is the app version.
   const TZ_ATTRS = { aria: "aria-label", title: "title", ph: "placeholder", alt: "alt" };
   const PAGE_KEYS = [];
-  const PAGE_TEXT = []; // index.html's text not yet keyed, swapped from DA_TEXT until every area is keyed
   (() => {
-    const keyed = new Set();
     for (const el of document.querySelectorAll("[data-tz]")) {
       const n = [...el.childNodes].find((x) => x.nodeType === 3 && x.nodeValue.trim());
-      if (n) { PAGE_KEYS.push([el, null, "tz", n, el.dataset.tz]); keyed.add(n); }
+      if (n) PAGE_KEYS.push([el, null, "tz", n, el.dataset.tz]);
     }
     for (const [slot, a] of Object.entries(TZ_ATTRS))
       for (const el of document.querySelectorAll(`[data-tz-${slot}]`)) PAGE_KEYS.push([el, a, `tz-${slot}`]);
-    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let n; (n = walk.nextNode());) if (n.nodeValue.trim() && !keyed.has(n)) PAGE_TEXT.push([n, null, n.nodeValue]);
-    for (const a of Object.values(TZ_ATTRS))
-      for (const el of document.querySelectorAll(`[${a}]`)) if (!PAGE_KEYS.some(([x, y]) => x === el && y === a)) PAGE_TEXT.push([el, a, el.getAttribute(a)]);
   })();
   function translatePage() {
     // The key is read from the element each time. Text the code has since replaced is the code's (Continue as
@@ -3332,12 +3326,6 @@
       }
       const v = node.nodeValue, core = v.trim();
       node.nodeValue = v.replace(core, () => t(key));
-    }
-    for (const [node, attr, en] of PAGE_TEXT) {
-      const core = en.trim(), da = DA() && DA_TEXT[core];
-      const text = da ? en.replace(core, da) : en;
-      if (attr) node.setAttribute(attr, text);
-      else node.nodeValue = text;
     }
   }
   // Everything that follows the user's language: run at start and whenever the user or language changes.
@@ -3371,8 +3359,8 @@
   function showPolicy() {
     if (!ppSheet.hidden) return;
     const before = ppSaved();
-    $("#ppTitle").textContent = before && before !== PP && !ppIgnoreSaved ? tx("Privacy policy updated", "Privatlivspolitik opdateret") : t("tz.common.privacypolicy.title.text");
-    $("#ppDate").textContent = tx(`Last updated ${PP}`, `Sidst opdateret ${PP}`);
+    $("#ppTitle").textContent = before && before !== PP && !ppIgnoreSaved ? t("tz.privacy.updated.title.text") : t("tz.common.privacypolicy.title.text");
+    $("#ppDate").textContent = t("tz.privacy.lastupdated.text", { pp: PP });
     $("#ppNeed").hidden = true;
     ppOpener = document.activeElement;
     // Everything else on the page is inert while the policy is open: no focus, no clicks, no typing behind it.

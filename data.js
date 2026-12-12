@@ -67,11 +67,3 @@ const WARMUP_DA = {
     "Quizdeltagerne spiste jordbær med fløde, mens cirkusklovnen Walther spillede på xylofon."],
 };
 
-// index.html's own text in Danish, by its English (translatePage() in app.js). Text the code writes has its
-// Danish next to the English in app.js.
-const DA_TEXT = {
-  "Typing Zen keeps your progress on this device. The full policy explains what is stored, where, and how to delete it.": "Typing Zen gemmer din fremgang på denne enhed. Hele politikken forklarer, hvad der gemmes, hvor, og hvordan du sletter det.",
-  "The app needs your agreement to the privacy policy to run.": "Appen kræver, at du accepterer privatlivspolitikken, før den kan bruges.",
-  "Accept": "Accepter",
-  "Decline": "Afvis",
-};
