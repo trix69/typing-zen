@@ -3,6 +3,7 @@
 
   python3 tools/mkkeys.py propose > keys.tsv   every unkeyed string with a proposed key, for a human to correct
   python3 tools/mkkeys.py apply AREA keys.tsv  key that area: data-tz in index.html, t() in app.js, records in copy.js
+  python3 tools/mkkeys.py add FILE             records written by hand (KEY, English, Danish; tab-separated)
   python3 tools/mkkeys.py left                 what is still outside the key set, with a count per reason
 
 keys.tsv columns: key, area, where (html:<line> or js:<line>), English, Danish. Edit key and area freely; the rows
@@ -435,12 +436,29 @@ def left():
     return reasons
 
 
+def add(rows):
+    """Records written by hand (a plural's two forms, a table of copy): KEY<TAB>English<TAB>Danish per line."""
+    copy = existing_copy()
+    for line in rows:
+        if not line.strip():
+            continue
+        key, en, d = line.split("\t")
+        if not valid_key(key):
+            sys.exit(f"bad key {key}")
+        if key in copy["en"] and (copy["en"][key], copy["da"][key]) != (en, d):
+            sys.exit(f"{key} already means {copy['en'][key]!r}")
+        copy["en"][key], copy["da"][key] = en, d
+    write_copy(copy)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "propose":
         propose()
     elif cmd == "apply" and len(sys.argv) == 4:
         apply(sys.argv[2], sys.argv[3])
+    elif cmd == "add" and len(sys.argv) == 3:
+        add(Path(sys.argv[2]).read_text(encoding="utf-8").splitlines())
     elif cmd == "left":
         left()
     else:

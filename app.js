@@ -144,7 +144,12 @@
       if (!copyMissed.has(key)) { copyMissed.add(key); console.warn("copy: missing " + key); }
       s = COPY.en[key] !== undefined ? COPY.en[key] : key;
     }
-    return vars ? s.replace(/\{([a-z0-9]+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+    if (!vars) return s;
+    return s.replace(/\{([a-z0-9]+)\}/g, (m, k) => {
+      if (k in vars) return String(vars[k]);
+      if (!copyMissed.has(key + m)) { copyMissed.add(key + m); console.warn(`copy: missing value ${m} for ${key}`); }
+      return m;
+    });
   }
 
   // ---------- Keyboard model ----------
@@ -2021,7 +2026,7 @@
       days.push({ d, ...(totals[d.toDateString()] || { words: 0, first: 0, practised: 0 }) });
     }
     const week = days.reduce((a, x) => ({ words: a.words + x.words, first: a.first + x.first }), { words: 0, first: 0 });
-    $("#weekLine").innerHTML = week.words ? `${t("tz.common.last7days.title.text")}: ${wordsAndRate(week)}` : tx("Last 7 days: no words yet.", "De sidste 7 dage: ingen ord endnu.");
+    $("#weekLine").innerHTML = week.words ? `${t("tz.common.last7days.title.text")}: ${wordsAndRate(week)}` : t("tz.welcome.weeknowords.text");
     renderMastery(u, days);
     const chart = $("#weekChart");
     chart.hidden = !week.words;
@@ -2033,7 +2038,7 @@
       const full = x.d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
       const rate = x.words ? Math.round((x.first / x.words) * 100) + "%" : "–";
       const done = Math.min(x.practised, x.words - x.first), again = x.words - x.first - done;
-      const said = !x.words ? tx("no words", "ingen ord") : tx(`${x.words} word${x.words === 1 ? "" : "s"}: ${x.first} right first try, ${done} practised, ${again} to practise, ${rate} right first try`,
+      const said = !x.words ? t("tz.welcome.nowords.text") : tx(`${x.words} word${x.words === 1 ? "" : "s"}: ${x.first} right first try, ${done} practised, ${again} to practise, ${rate} right first try`,
         `${x.words} ord: ${x.first} rigtigt i første forsøg, ${done} øvet, ${again} skal øves, ${rate} rigtigt i første forsøg`);
       // One bar per day in three colours (user's requests, 2026-10-27 and 2026-11-01): to practise (orange) on top
       // of practised (light green) on top of right first try (dark green). Empty parts are left out, so the top
@@ -2078,7 +2083,7 @@
         const said = tx(`${full}: ${pct(n)}% mastered (${n} word${n === 1 ? "" : "s"})`, `${full}: ${pct(n)}% mestret (${n} ord)`);
         return `<span class="pt" style="left:${pts[i][0]}%;top:${pts[i][1]}%" title="${said}" role="img" aria-label="${said}"><i></i>` +
           // Today's point with its word count too (Trix, 2026-12-05): a drop from 2 words to 0 both read "0%" otherwise.
-          (i === 6 ? `<b>${pct(n)}% ${tx(`(${n} word${n === 1 ? "" : "s"})`, `(${n} ord)`)}</b>` : "") + `</span>`;
+          (i === 6 ? `<b>${pct(n)}% ${t(n === 1 ? "tz.welcome.wordsone.note" : "tz.welcome.wordsmany.note", { n })}</b>` : "") + `</span>`;
       }).join("");
   }
 
@@ -2107,9 +2112,9 @@
     const last = inShownLang(user);
     $("#backName").textContent = last.name;
     renderWeek(last);
-    $("#continueBtn").textContent = tx(`Continue as ${last.name}`, `Fortsæt som ${last.name}`);
+    $("#continueBtn").textContent = t("tz.welcome.continueasname.text", { name: last.name });
     $("#missedBtn").hidden = !wordsByDay(last).length;
-    $("#missedBtn").textContent = tx("See the words", "Se ordene");
+    $("#missedBtn").textContent = t("tz.welcome.seewords.button.text");
     $("#rankBtn").hidden = !(last.share === true && boardOn()); // any sharer, Google or not (2026-11-13)
   }
   function fillUsers() {
@@ -2188,10 +2193,9 @@
     const name = pendingGoogle && $("#newName").readOnly ? googleName(pendingGoogle) : tidyName($("#newName").value);
     // A Google name isn't checked: it may match someone who typed theirs, and the list marks which is which.
     const taken = name && !pendingGoogle && users().find((u) => u.name.toLowerCase() === name.toLowerCase());
-    setError("name", !name ? tx("Please type your name. It's needed to keep your progress.", "Skriv dit navn. Det skal bruges til at gemme dine fremskridt.")
-      : taken ? tx(`${taken.name} already uses Typing Zen here. Go back and choose Switch user.`,
-        `${taken.name} bruger allerede Typing Zen her. Gå tilbage, og vælg Skift bruger.`) : "");
-    setError("year", newYear ? "" : tx("Please choose your year.", "Vælg din klasse."));
+    setError("name", !name ? t("tz.welcome.typename.error")
+      : taken ? t("tz.welcome.nametaken.error", { name: taken.name }) : "");
+    setError("year", newYear ? "" : t("tz.welcome.chooseyear.error"));
     if (!name || taken) return $("#newName").focus();
     if (!newYear) return $("#newYear button").focus();
     const id = newId();
@@ -2221,25 +2225,25 @@
     const today = new Date().toDateString(), yesterday = new Date(Date.now() - 864e5).toDateString();
     const chips = (l) => `<div class="tricky-list">${l}</div>`;
     $("#missedDays").innerHTML = wordsByDay(u).map(({ day, first, again: words, tested }) => {
-      const name = day === today ? t("tz.common.today.text") : day === yesterday ? tx("Yesterday", "I går")
+      const name = day === today ? t("tz.common.today.text") : day === yesterday ? t("tz.welcome.yesterday.text")
         : new Date(day).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
       const reps = practisedOn(u, day);
       const done = words.filter((w) => reps[w] >= PRACTISE_REPS), todo = words.filter((w) => !(reps[w] >= PRACTISE_REPS));
       const group = (cls, label, l, chip) => (l.length ? `<p class="words-label"><i class="${cls}"></i>${label} (${l.length})</p>` + chips(l.map(chip).join("")) : "");
       // The same three groups and colours as the week chart.
       const unlisted = !first.length && !words.length
-        ? `<p class="note">${tx(`${tested} word${tested === 1 ? "" : "s"} tested. The words themselves weren't kept for this day.`, `${tested} ord testet. Selve ordene blev ikke gemt for denne dag.`)}</p>` : "";
+        ? `<p class="note">${t(tested === 1 ? "tz.welcome.testednotkeptone.note" : "tz.welcome.testednotkept.note", { n: tested })}</p>` : "";
       return `<section class="missed-day"><h3>${name}</h3>` + unlisted +
         group("first", t("tz.common.rightfirsttry.text"), first, (w) => `<span>${escapeHtml(w)}</span>`) +
-        group("practised", tx("Practised", "Øvet"), done, (w) => `<span class="done">✓ ${escapeHtml(w)}</span>`) +
-        group("again", tx("To practise", "Skal øves"), todo, (w) => reps[w]
-          ? `<span title="${tx(`${reps[w]} of ${PRACTISE_REPS} goes done`, `${reps[w]} af ${PRACTISE_REPS} gange klaret`)}">${escapeHtml(w)} <small>${reps[w]}/${PRACTISE_REPS}</small></span>`
+        group("practised", t("tz.welcome.practised.text"), done, (w) => `<span class="done">✓ ${escapeHtml(w)}</span>`) +
+        group("again", t("tz.welcome.topractise.text"), todo, (w) => reps[w]
+          ? `<span title="${t("tz.welcome.goesdone.text", { done: reps[w], reps: PRACTISE_REPS })}">${escapeHtml(w)} <small>${reps[w]}/${PRACTISE_REPS}</small></span>`
           : `<span>${escapeHtml(w)}</span>`) +
         // Only while some word is left to practise (Hermes R51.1): a day with every word practised asks for nothing.
-        (todo.length ? `<button type="button" class="primary small" data-day="${escapeHtml(day)}">${day === today ? tx("Practise today's " + (todo.length === 1 ? "word" : "words"), "Øv dagens ord")
-            : todo.length === 1 ? tx("Practise this word", "Øv dette ord") : tx("Practise these words", "Øv disse ord")}</button>` : "") +
+        (todo.length ? `<button type="button" class="primary small" data-day="${escapeHtml(day)}">${day === today ? t(todo.length === 1 ? "tz.welcome.practisetodayone.button.text" : "tz.welcome.practisetoday.button.text")
+            : todo.length === 1 ? t("tz.welcome.practiseone.button.text") : t("tz.welcome.practisemany.button.text")}</button>` : "") +
         `</section>`;
-    }).join("") || `<p class="note">${tx("No words from the last 7 days.", "Ingen ord fra de sidste 7 dage.")}</p>`;
+    }).join("") || `<p class="note">${t("tz.welcome.nowordsfrom.text")}</p>`;
     missedSheet.hidden = false;
     document.addEventListener("keydown", onMissedKey);
     $("#missedCard").focus();
