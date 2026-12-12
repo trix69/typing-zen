@@ -2365,9 +2365,9 @@
     input.value = lock ? googleName(u) : "";
     $("#googleAs").hidden = !u;
     $("#googleNewRow").hidden = !!u || !cloudOn();
-    if (u) $("#googleAsText").textContent = !isApple(u) ? tx(`Your name comes from your Google account (${u.email}).`, `Dit navn kommer fra din Google-konto (${u.email}).`)
-      : lock ? tx(`Your name comes from your Apple ID${u.email ? ` (${u.email})` : ""}.`, `Dit navn kommer fra dit Apple-id${u.email ? ` (${u.email})` : ""}.`)
-      : tx("Signed in with Apple. Type the name to show in Typing Zen.", "Logget ind med Apple. Skriv det navn, der skal vises i Typing Zen.");
+    if (u) $("#googleAsText").textContent = !isApple(u) ? t("tz.account.namegoogle.note", { email: u.email })
+      : lock ? t("tz.account.nameapple.note", { email: u.email ? ` (${u.email})` : "" })
+      : t("tz.account.signedappletype.text");
   }
   // From the home screen (iOS), the Google window can't open, so the app goes to Google's sign-in page itself and
   // Google sends it back with an ID token in the address (user's report, 2026-10-31); the browser keeps the window.
@@ -2479,11 +2479,11 @@
   const signInError = (e) => {
     const code = (e && e.code) || "";
     if (/popup-closed-by-user|cancelled-popup-request/.test(code)) return "";
-    if (e && e.apple) return navigator.onLine ? tx("Couldn't sign in with Apple. Please try again.", "Kunne ikke logge ind med Apple. Prøv igen.")
-      : tx("You're offline. Signing in with Apple needs the internet.", "Du er offline. Det kræver internet at logge ind med Apple.");
-    if (/popup-blocked/.test(code)) return tx("The Google window was blocked. Allow pop-ups for this site and try again.", "Google-vinduet blev blokeret. Tillad pop op-vinduer for denne side, og prøv igen.");
-    return navigator.onLine ? tx("Couldn't sign in with Google. Please try again.", "Kunne ikke logge ind med Google. Prøv igen.")
-      : tx("You're offline. Signing in with Google needs the internet.", "Du er offline. Det kræver internet at logge ind med Google.");
+    if (e && e.apple) return navigator.onLine ? t("tz.account.couldntapple.error")
+      : t("tz.account.offlineapple.error");
+    if (/popup-blocked/.test(code)) return t("tz.account.googlewindowwas.text");
+    return navigator.onLine ? t("tz.account.couldntgoogle.error")
+      : t("tz.account.offlinegoogle.error");
   };
   // From the new-user form or Who's typing: a Google account already on this device opens its user; one with
   // progress saved from another device becomes a user here; a new one fills in the form's name.
@@ -2708,16 +2708,16 @@
     const g = chosen && profile.google && cloudOn();
     $("#syncRow").hidden = !g;
     $("#logoutBtn").hidden = !chosen;
-    $("#logoutBtn").textContent = profile.google ? t("tz.common.logout.button.text") : tx("Remove account", "Fjern konto");
+    $("#logoutBtn").textContent = profile.google ? t("tz.common.logout.button.text") : t("tz.account.removeaccount.text");
     $("#eraseBtn").hidden = !g || !$("#eraseConfirm").hidden;
     if (!g) return;
     const cs = profile.cloud || {}, email = profile.google.email, acct = acctOf(profile.google);
     const at = cs.at ? new Date(cs.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "";
     $("#syncNote").textContent = {
-      busy: tx(`Syncing with ${acct}…`, `Synkroniserer med ${acct} …`),
+      busy: t("tz.account.syncingacct.text", { acct: acct }),
       out: tx(`Not syncing: sign in with ${acct} as ${email} again.`, `Synkroniserer ikke: log ind med ${acct} som ${email} igen.`),
-      offline: tx("Offline. Progress is kept on this device and syncs when you're back online.", "Offline. Fremskridt gemmes på denne enhed og synkroniseres, når du er online igen."),
-      error: tx("Couldn't sync just now. It will try again.", "Kunne ikke synkronisere lige nu. Det prøves igen."),
+      offline: t("tz.account.offlineprogresskept.text"),
+      error: t("tz.account.couldntsync.text"),
     }[cs.state] || (at ? tx(`Synced with ${acct} (${email}) at ${at}.`, `Synkroniseret med ${acct} (${email}) kl. ${at}.`)
       : tx(`Signed in with ${acct} (${email}).`, `Logget ind med ${acct} (${email}).`));
     $("#syncSignIn").hidden = cs.state !== "out";
@@ -3129,20 +3129,15 @@
     if (!step) return;
     const n = profile.name;
     if (profile.google) {
-      $("#logoutAsk").textContent = tx(
-        `Are you sure you want to log out? ${n}'s progress is still saved, and carries on from whichever device ${n} signs in on next.`,
-        `Er du sikker på, at du vil logge ud? ${owner(n)} fremskridt er stadig gemt og fortsætter på den enhed, ${n} logger ind på næste gang.`) +
-        (unsynced() ? " " + tx("Some progress from this device isn't saved to Google yet; it will be sent first, but if this device is offline it will be lost.",
-          "Nogle fremskridt fra denne enhed er ikke gemt på Google endnu; de sendes først, men hvis enheden er offline, går de tabt.") : "");
+      $("#logoutAsk").textContent = t("tz.account.logoutask.text", { name: n, owner: owner(n) }) +
+        (unsynced() ? " " + t("tz.account.someprogressfrom.text") : "");
       $("#logoutYes").textContent = t("tz.common.logout.button.text");
     } else if (step === 2) {
       $("#logoutAsk").textContent = t("tz.common.aresure.text");
-      $("#logoutYes").textContent = tx(`Yes, remove ${n}`, `Ja, fjern ${n}`);
+      $("#logoutYes").textContent = t("tz.account.yesremovename.text", { n: n });
     } else {
-      $("#logoutAsk").textContent = tx(
-        `Remove ${n}? ${n} and all of ${n}'s progress (stars, best speed, tricky words, words to practise, mastered words and the history) will be deleted from this device. This can't be undone.`,
-        `Fjern ${n}? ${n} og alle ${owner(n)} fremskridt (stjerner, bedste fart, svære ord, ord at øve, mestrede ord og historikken) slettes fra denne enhed. Det kan ikke fortrydes.`);
-      $("#logoutYes").textContent = tx("Yes, remove", "Ja, fjern");
+      $("#logoutAsk").textContent = t("tz.account.removeask.text", { name: n, owner: owner(n) });
+      $("#logoutYes").textContent = t("tz.account.yesremove.text");
     }
     $("#logoutYes").focus();
   }
@@ -3185,9 +3180,8 @@
     if (!step) return;
     const n = profile.name;
     $("#eraseAsk").textContent = step === 3 ? outcome : step === 2 ? t("tz.common.aresure.text")
-      : tx(`Delete everything Typing Zen keeps for ${n} on Google's servers: the progress, every Spelling Bee round and the ranking entry? ${n} is then logged out on this device. Log out on ${n}'s other devices first, or they save their copy again. This can't be undone.`,
-        `Slet alt, hvad Typing Zen gemmer for ${n} på Googles servere: fremskridt, alle Stavebi-runder og pladsen på ranglisten? ${n} logges derefter ud på denne enhed. Log først ud på ${owner(n)} andre enheder, ellers gemmer de deres kopi igen. Det kan ikke fortrydes.`);
-    $("#eraseYes").textContent = step === 3 ? "OK" : step === 2 ? tx(`Yes, delete ${owner(n)} data`, `Ja, slet ${owner(n)} data`) : tx("Yes, delete", "Ja, slet");
+      : t("tz.account.eraseask.text", { name: n, owner: owner(n) });
+    $("#eraseYes").textContent = step === 3 ? "OK" : step === 2 ? t("tz.account.yesdeleteowner.text", { owner: owner(n) }) : t("tz.account.yesdelete.text");
     $("#eraseYes").focus();
   }
   // The last step, after the outcome: the user leaves this device and syncing is no longer held. Run by OK, and by
@@ -3235,26 +3229,23 @@
       const revoked = apple && IOS_APP ? await appleRevoke(p) : null;
       const all = await eraseCloud(p);
       // Apple's own record of Typing Zen: cancelled from the app; otherwise, where to stop it.
-      const appleNote = !apple ? "" : revoked ? tx(" Typing Zen's Sign in with Apple has been cancelled too.", " Typing Zens Log ind med Apple er også annulleret.")
-        : IOS_APP ? tx(" To stop Sign in with Apple for Typing Zen too: Settings → your name → Sign-In & Security → Sign in with Apple → Typing Zen → Stop Using.",
-          " For også at stoppe Log ind med Apple for Typing Zen: Indstillinger → dit navn → Log ind og sikkerhed → Log ind med Apple → Typing Zen → Stop med at bruge.")
-        : tx(" To stop Sign in with Apple for Typing Zen too: account.apple.com → Sign-In and Security → Sign in with Apple → Typing Zen website → Stop using.",
-          " For også at stoppe Log ind med Apple for Typing Zen: account.apple.com → Log ind og sikkerhed → Log ind med Apple → Typing Zen website → Stop med at bruge.");
+      const appleNote = !apple ? "" : revoked ? t("tz.account.applecancelled.note")
+        : IOS_APP ? t("tz.account.stopappleapp.note")
+        : t("tz.account.stopappleweb.note");
       if (sheet.hidden) return leaveErased(p); // Settings was closed while it ran: finish now
-      $("#syncNote").textContent = tx("Deleted from Google: nothing is synced any more.", "Slettet hos Google: intet synkroniseres mere."); // not "Synced …" (R88.1)
+      $("#syncNote").textContent = t("tz.account.deletedfromgoogle.text"); // not "Synced …" (R88.1)
       const a = acctOf(p.google);
       showErase(3, (all ? tx(`${p.name}'s data has been deleted from Google's servers, with the ${a} sign-in for Typing Zen.`, `${owner(p.name)} data er slettet fra Googles servere, med ${a}-login til Typing Zen.`)
-        : tx(`${p.name}'s progress has been deleted from Google's servers. Google's sign-in record for Typing Zen couldn't be removed from here: e-mail trinks.wang@gmail.com and it will be.`,
-          `${owner(p.name)} fremskridt er slettet fra Googles servere. Googles login-post for Typing Zen kunne ikke fjernes herfra: skriv til trinks.wang@gmail.com, så bliver den slettet.`)) + appleNote);
+        : t("tz.account.erasedprogress.text", { name: p.name, owner: owner(p.name) })) + appleNote);
     } catch (e) {
       erasing = null;
       showErase(0);
       if (e && e.cancel) return; // Apple's sheet closed: nothing deleted, nothing to say
-      $("#syncNote").textContent = e && e.code === "apple" ? tx("Couldn't confirm with Apple. Nothing was deleted; please try again.", "Kunne ikke bekræfte med Apple. Intet blev slettet; prøv igen.")
-        : e && e.code === "auth/user-mismatch" ? tx(`That's a different Apple ID. Confirm with the one used for ${p.name}.`, `Det er et andet Apple-id. Bekræft med det, der bruges til ${p.name}.`)
-        : !navigator.onLine ? tx("You're offline. Deleting your data from Google needs the internet.", "Du er offline. Det kræver internet at slette dine data hos Google.")
+      $("#syncNote").textContent = e && e.code === "apple" ? t("tz.account.couldntconfirm.text")
+        : e && e.code === "auth/user-mismatch" ? t("tz.account.thatsdifferent.text", { name: p.name })
+        : !navigator.onLine ? t("tz.account.reofflinedeleting.text")
         : e && e.code === "out" ? tx(`Sign in with ${acctOf(p.google)} as ${p.google.email} again first.`, `Log ind med ${acctOf(p.google)} som ${p.google.email} igen først.`)
-        : tx("Couldn't delete just now. Nothing was changed on this device; please try again.", "Kunne ikke slette lige nu. Intet blev ændret på denne enhed; prøv igen.");
+        : t("tz.account.couldntdelete.text");
     } finally { $("#eraseYes").disabled = false; }
   });
 

@@ -69,18 +69,18 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     <div class="intro" id="intro-new" hidden>
       <h2 data-tz="tz.welcome.hello.title.text">Hello! Let's get you set up</h2>
       <div class="google-row" id="googleNewRow" hidden>
-        <button type="button" class="google-btn" id="googleNew"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>Sign in with Google</span></button>
-        <button type="button" class="apple-btn" id="appleNew"><svg class="a-logo" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.9 3.4-.9 1.6 0 2 .9 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3 0 0-2.8-1.1-2.9-4.3zM11.6 2.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg><span>Sign in with Apple</span></button>
-        <p class="note">Keeps your progress on any device.</p>
+        <button type="button" class="google-btn" id="googleNew"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span data-tz="tz.account.signgoogle.text">Sign in with Google</span></button>
+        <button type="button" class="apple-btn" id="appleNew"><svg class="a-logo" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.9 3.4-.9 1.6 0 2 .9 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3 0 0-2.8-1.1-2.9-4.3zM11.6 2.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg><span data-tz="tz.account.signapple.text">Sign in with Apple</span></button>
+        <p class="note" data-tz="tz.account.keepsprogressany.text">Keeps your progress on any device.</p>
         <p class="field-error" id="googleErr" role="alert" hidden></p>
-        <p class="or">or type your name (this device only)</p>
+        <p class="or" data-tz="tz.account.ortypename.text">or type your name (this device only)</p>
       </div>
       <form id="newForm" novalidate>
         <div class="field">
           <label for="newName" data-tz="tz.welcome.whatsname.label.text">What's your name?</label>
           <input id="newName" type="text" maxlength="20" autocomplete="off" placeholder="e.g. Luke" required aria-required="true" aria-describedby="nameErr" data-tz-ph="tz.welcome.newname.ph">
           <p class="field-error" id="nameErr" role="alert" hidden></p>
-          <p class="note" id="googleAs" hidden><span id="googleAsText"></span> <button type="button" class="link" id="googleUndo">Type a name instead</button></p>
+          <p class="note" id="googleAs" hidden><span id="googleAsText"></span> <button type="button" class="link" id="googleUndo" data-tz="tz.account.googleundo.button.text">Type a name instead</button></p>
         </div>
         <div class="field">
           <p class="field-label" id="yearLabel" data-tz="tz.welcome.whichyear.label.text">Which year are you in?</p>
@@ -119,8 +119,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       <h2 data-tz="tz.welcome.whostyping.title.text">Who's typing?</h2>
       <div class="user-list" id="userList"></div>
       <div class="intro-actions">
-        <button type="button" class="ghost google-btn" id="googleSwitch" hidden><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>Sign in with Google</span></button>
-        <button type="button" class="apple-btn" id="appleSwitch" hidden><svg class="a-logo" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.9 3.4-.9 1.6 0 2 .9 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3 0 0-2.8-1.1-2.9-4.3zM11.6 2.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg><span>Sign in with Apple</span></button>
+        <button type="button" class="ghost google-btn" id="googleSwitch" hidden><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span data-tz="tz.account.signgoogle.text">Sign in with Google</span></button>
+        <button type="button" class="apple-btn" id="appleSwitch" hidden><svg class="a-logo" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.9 3.4-.9 1.6 0 2 .9 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3 0 0-2.8-1.1-2.9-4.3zM11.6 2.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg><span data-tz="tz.account.signapple.text">Sign in with Apple</span></button>
         <button type="button" class="ghost" id="switchNew" data-tz="tz.welcome.imnew.button.text">I'm new here</button>
         <button type="button" class="ghost" id="switchBack" data-tz="tz.welcome.back.button.text">Back</button>
       </div>
@@ -266,11 +266,11 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       <button type="button" class="ghost small" id="switchUserBtn" data-tz="tz.common.switchuser.button.text">Switch user</button>
       <button type="button" class="ghost small" id="clearBtn" data-tz="tz.settings.clear.button.text">Clear history</button>
       <button type="button" class="ghost small" id="logoutBtn" hidden data-tz="tz.common.logout.button.text">Log out</button>
-      <button type="button" class="ghost small" id="eraseBtn" hidden><span class="by-google">Delete my data from Google</span><span class="by-apple" hidden>Delete my synced data</span></button>
+      <button type="button" class="ghost small" id="eraseBtn" hidden><span class="by-google" data-tz="tz.account.deletemydata.text">Delete my data from Google</span><span class="by-apple" hidden data-tz="tz.account.deletemysynced.text">Delete my synced data</span></button>
     </div>
     <div class="sync-row" id="syncRow" hidden>
       <p class="note" id="syncNote"></p>
-      <button type="button" class="ghost small" id="syncSignIn" hidden><span class="by-google">Sign in with Google again</span><span class="by-apple" hidden>Sign in with Apple again</span></button>
+      <button type="button" class="ghost small" id="syncSignIn" hidden><span class="by-google" data-tz="tz.account.signgoogleagain.text">Sign in with Google again</span><span class="by-apple" hidden data-tz="tz.account.signappleagain.text">Sign in with Apple again</span></button>
     </div>
     <div class="clear-confirm" id="logoutConfirm" role="alert" hidden>
       <p id="logoutAsk"></p>
@@ -412,9 +412,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <!-- SIGN IN WITH GOOGLE: what it means, asked every time before Google is opened (user's request, 2026-11-12) -->
 <div class="sheet" id="gSheet" role="dialog" aria-modal="true" aria-labelledby="gTitle" aria-describedby="gText" hidden>
   <div class="sheet-card" id="gCard" tabindex="-1">
-    <h2 id="gTitle"><span class="by-google">Sign in with Google</span><span class="by-apple" hidden>Sign in with Apple</span></h2>
-    <p id="gTextApple" class="by-apple" hidden>Signing in with Apple lets your progress follow you to your other devices. Apple tells Typing Zen your name and e-mail address (or a private relay address if you choose to hide it), and your progress and Spelling Bee rounds are saved with Google (Firebase, in Sydney, Australia), which Typing Zen uses for syncing. Your name and e-mail address are not saved there. You can delete it all in Settings: Delete my synced data.</p>
-    <p id="gText" class="by-google">Signing in with Google lets your progress follow you to your other devices. Google tells Typing Zen your name, e-mail address and profile picture, and your progress and Spelling Bee rounds are saved with Google (Firebase, in Sydney, Australia). Your name and e-mail address are not saved there. You can delete it all in Settings: Delete my data from Google.</p>
+    <h2 id="gTitle"><span class="by-google" data-tz="tz.account.signgoogle.text">Sign in with Google</span><span class="by-apple" hidden data-tz="tz.account.signapple.text">Sign in with Apple</span></h2>
+    <p id="gTextApple" class="by-apple" hidden data-tz="tz.account.appleabout.text">Signing in with Apple lets your progress follow you to your other devices. Apple tells Typing Zen your name and e-mail address (or a private relay address if you choose to hide it), and your progress and Spelling Bee rounds are saved with Google (Firebase, in Sydney, Australia), which Typing Zen uses for syncing. Your name and e-mail address are not saved there. You can delete it all in Settings: Delete my synced data.</p>
+    <p id="gText" class="by-google" data-tz="tz.account.googleabout.text">Signing in with Google lets your progress follow you to your other devices. Google tells Typing Zen your name, e-mail address and profile picture, and your progress and Spelling Bee rounds are saved with Google (Firebase, in Sydney, Australia). Your name and e-mail address are not saved there. You can delete it all in Settings: Delete my data from Google.</p>
     <p><a id="gLink" href="docs/privacy.html" target="_blank" rel="noopener" data-tz="tz.common.readpolicy.link.text">Read the full policy</a></p>
     <div class="share-actions">
       <button type="button" class="primary" id="gContinue" data-tz="tz.common.continue.button.text">Continue</button>
