@@ -376,7 +376,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <!-- SHARE: asked after a Spelling Bee (Google users who haven't decided) -->
 <div class="sheet" id="shareSheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
   <div class="sheet-card" id="shareCard" tabindex="-1">
-    <h2 id="shareTitle">Compare your words with other users?</h2>
+    <h2 id="shareTitle" data-tz="tz.board.compare.title.text">Compare your words with other users?</h2>
     <p class="note" id="shareAbout"></p>
     <div class="share-actions">
       <button type="button" class="primary" id="shareYes" data-tz="tz.common.yesshare.button.text">Yes, share</button>
@@ -402,8 +402,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 <div class="sheet" id="boardSheet" role="dialog" aria-modal="true" aria-labelledby="boardTitle" hidden>
   <div class="sheet-card" id="boardCard" tabindex="-1">
     <div class="sheet-body">
-    <h2 id="boardTitle">Top spellers this week</h2>
-    <p class="note" id="boardNote">Words tested in the last 7 days</p>
+    <h2 id="boardTitle" data-tz="tz.board.topspellers.title.text">Top spellers this week</h2>
+    <p class="note" id="boardNote" data-tz="tz.board.tested7days.note">Words tested in the last 7 days</p>
     <div id="boardBody"></div>
     </div>
     <button type="button" class="sheet-done" id="boardDone" data-tz="tz.common.done.button.text">Done</button>

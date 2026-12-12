@@ -2986,10 +2986,9 @@
     // This week's words, then the question (user's wording, 2026-11-13), then this user's own name masked as the board
     // will show it (never a made-up one).
     const n = Object.values(myWeek(profile)).reduce((a, b) => a + b, 0), mask = `<b>${escapeHtml(maskName(profile.name))}</b>`;
-    $("#shareTitle").textContent = n > 0 ? tx(`You've practised ${n} word${n === 1 ? "" : "s"} in the last 7 days.`, `Du har øvet ${n} ord de sidste 7 dage.`)
-      : tx("Compare your words with other users?", "Sammenlign dine ord med andre brugere?");
-    $("#shareAbout").innerHTML = tx(`Would you like to share these and compare with other users? Others will only see your name partly hidden, like ${mask}.`,
-      `Vil du dele dem og sammenligne med andre brugere? Andre ser kun dit navn delvist skjult, fx ${mask}.`);
+    $("#shareTitle").textContent = n > 0 ? t(n === 1 ? "tz.board.practisedone.title.text" : "tz.board.practised.title.text", { n })
+      : t("tz.board.compare.title.text");
+    $("#shareAbout").innerHTML = t("tz.board.wouldlikeshare.text", { mask: mask });
     $("#shareYes").textContent = t("tz.common.yesshare.button.text");
     $("#shareNo").textContent = t("tz.common.no.button.text");
     shareOpener = document.activeElement;
@@ -3050,7 +3049,7 @@
     $("#boardCard").focus();
     holdBoard(BOARD_HOLD);
     const body = $("#boardBody");
-    body.innerHTML = `<p class="note board-loading" role="status"><span class="spinner" aria-hidden="true"></span>${tx("Loading this week's ranking…", "Henter ugens rangliste …")}</p>`;
+    body.innerHTML = `<p class="note board-loading" role="status"><span class="spinner" aria-hidden="true"></span>${t("tz.board.loadingweeks.text")}</p>`;
     await within(shareWrite(true, u, true), 12000); // the ranking is shown even if the write is stuck
     let rows;
     try {
@@ -3059,8 +3058,8 @@
       const keys = weekKeys().map((k) => k.split("|")[0]);
       rows = got.map((x) => ({ id: String(x.h || ""), name: String(x.name || "*"), words: keys.reduce((n, k) => n + (Number((x.days || {})[k]) || 0), 0) }));
     } catch {
-      body.innerHTML = `<p class="note">${navigator.onLine ? tx("Couldn't load the board just now. Please try again.", "Kunne ikke hente tavlen lige nu. Prøv igen.")
-        : tx("You're offline. The board needs the internet.", "Du er offline. Tavlen kræver internet.")}</p>`;
+      body.innerHTML = `<p class="note">${navigator.onLine ? t("tz.board.couldntload.text")
+        : t("tz.board.reofflineboard.text")}</p>`;
       holdBoard(0); // nothing to wait for
       return;
     }
@@ -3076,7 +3075,7 @@
     let list = "", last = 2;
     for (const i of shown) {
       if (i > last + 1) list += `<li class="gap" aria-hidden="true">…</li>`;
-      list += `<li class="${rows[i].id === me ? "me" : ""}"><span class="r">#${i + 1}</span><span>${label(rows[i])}${rows[i].id === me ? ` (${tx("you", "dig")})` : ""}</span><span class="w">${wordsOf(rows[i].words)}</span></li>`;
+      list += `<li class="${rows[i].id === me ? "me" : ""}"><span class="r">#${i + 1}</span><span>${label(rows[i])}${rows[i].id === me ? ` (${t("tz.board.you.text")})` : ""}</span><span class="w">${wordsOf(rows[i].words)}</span></li>`;
       last = i;
     }
     if (rows.length - 1 > last) list += `<li class="gap" aria-hidden="true">…</li>`;
@@ -3104,7 +3103,7 @@
       b.setAttribute("aria-checked", String(!!g && (b.dataset.share === "yes") === (profile.share === true)));
     }
     $("#shareNote").textContent = !g ? ""
-      : profile.share === true ? tx(`Your words tested this week are on the board, your name shown as ${maskName(profile.name)}.`, `Dine testede ord denne uge er på tavlen, med dit navn vist som ${maskName(profile.name)}.`) : "";
+      : profile.share === true ? t("tz.board.wordstestedweek.text", { mask: maskName(profile.name) }) : "";
   }
   $("#segShare").addEventListener("click", async (e) => {
     const b = e.target.closest("button");
