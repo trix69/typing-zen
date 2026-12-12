@@ -1238,7 +1238,7 @@
     // Today, from midnight local time: words finished in this user's Spelling Bee sessions, and how many of
     // them were right first try (user's request, 2026-10-26).
     const tot = dayTotals(profile)[new Date().toDateString()] || { words: 0, first: 0 };
-    $("#todayStats").innerHTML = tot.words ? `${t("tz.common.today.text")}: ${wordsAndRate(tot)}` : tx("Today: no words yet.", "I dag: ingen ord endnu.");
+    $("#todayStats").innerHTML = tot.words ? `${t("tz.common.today.text")}: ${wordsAndRate(tot)}` : t("tz.home.todaynowords.text");
     const open = unlocked(profile.year);
     for (const b of document.querySelectorAll(".level")) {
       b.disabled = !open.includes(b.dataset.bucket);
@@ -1247,11 +1247,11 @@
       const lv = BUCKETS.find((x) => x.name === b.dataset.bucket);
       const share = lv.words.length ? (masteredOf(resultsIn(profile, lv.name)).size / lv.words.length) * 100 : 0;
       b.querySelector("b").innerHTML = escapeHtml(lv.label) +
-        (share > 1 ? ` <small class="mastery">${Math.round(share)}% ${tx("mastered", "mestret")}</small>` : "");
+        (share > 1 ? ` <small class="mastery">${Math.round(share)}% ${t("tz.home.mastered.text")}</small>` : "");
     }
     const parts = [];
-    if (profile.rounds) parts.push(`⭐ ${profile.stars} ${tx("stars", "stjerner")}`, `🏃 ${tx("best", "bedst")} ${profile.bestWpm} ${tx("wpm", "ord/min")}`,
-      tx(`${profile.rounds} rounds played`, `${profile.rounds} runder spillet`));
+    if (profile.rounds) parts.push(`⭐ ${profile.stars} ${t("tz.home.stars.text")}`, `🏃 ${t("tz.home.best.text")} ${profile.bestWpm} ${t("tz.home.wpm.text")}`,
+      t("tz.home.roundsplayed.text", { rounds: profile.rounds }));
     $("#homeStats").textContent = parts.join("   ·   ");
     const tricky = Object.keys(profile.tricky).length;
     // Sentence Stream, Fix-It and Tricky Words are hidden on home (user's request, 2026-10-28); their code stays.
@@ -1263,11 +1263,11 @@
     const left = missedToday.filter((w) => !(done[w] >= PRACTISE_REPS)).length;
     $("#practiseBtn").disabled = !left;
     // Cards show state only, no instructions (UX-PRINCIPLES.md, Hermes UX.1 and UX.6).
-    $("#practiseInfo").textContent = !todays ? tx("None today", "Ingen i dag")
-      : !left ? (todays === 1 ? tx("Practised today ✓", "Øvet i dag ✓") : tx(`All ${todays} practised today ✓`, `Alle ${todays} øvet i dag ✓`))
+    $("#practiseInfo").textContent = !todays ? t("tz.home.nonetoday.text")
+      : !left ? (todays === 1 ? t("tz.home.practisedtoday.text") : t("tz.home.alltodayspractised.text", { todays: todays }))
       : left < todays ? tx(`${left} of ${todays} words left today`, `${left} af ${todays} ord tilbage i dag`)
-      : tx(`${todays} word${todays === 1 ? "" : "s"} today, ${PRACTISE_REPS} times each`, `${todays} ord i dag, ${PRACTISE_REPS} gange hver`);
-    $("#trickyInfo").textContent = tx(`${tricky} word${tricky === 1 ? "" : "s"} you found hard`, `${tricky} ord, du fandt svære`);
+      : t(todays === 1 ? "tz.home.practisetodayone.note" : "tz.home.practisetoday.note", { n: todays, reps: PRACTISE_REPS });
+    $("#trickyInfo").textContent = t(tricky === 1 ? "tz.home.trickyone.note" : "tz.home.tricky.note", { n: tricky });
     showSoundIcon();
   }
 
@@ -1431,7 +1431,7 @@
   // The level and year buttons, and the other choices drawn by the code, in the user's language (applyLang).
   function renderChoices() {
     $("#levels").innerHTML = BUCKETS.map((b) =>
-      `<button class="level" data-bucket="${b.name}" role="radio"><b>${b.label}</b><span>${b.words.length} ${tx("words, like", "ord, f.eks.")} ${ZH() ? b.sample[2] : tx(b.sample[0], b.sample[1])}</span></button>`).join("");
+      `<button class="level" data-bucket="${b.name}" role="radio"><b>${b.label}</b><span>${b.words.length} ${t("tz.home.wordslike.text")} ${ZH() ? b.sample[2] : tx(b.sample[0], b.sample[1])}</span></button>`).join("");
     for (const id of ["#segYear", "#newYear"])
       $(id).innerHTML = BUCKETS.map((b) => `<button type="button" role="radio" aria-checked="false" data-year="${b.name}">${b.label}</button>`).join("");
     // One button per entry in LENGTHS, so the test build's extra 5-minute choice needs no change to index.html.

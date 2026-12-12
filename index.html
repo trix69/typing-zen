@@ -139,12 +139,12 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     </header>
 
     <div class="hello">
-      <p class="hello-name">Hi, <b id="userName"></b></p>
+      <p class="hello-name" data-tz="tz.home.hi.label.text">Hi, <b id="userName"></b></p>
       <div class="today-row">
         <p class="today" id="todayStats"></p>
-        <button type="button" class="ghost small" id="statsBtn">View stats</button>
+        <button type="button" class="ghost small" id="statsBtn" data-tz="tz.home.viewstats.button.text">View stats</button>
         <!-- Get the iPhone app (like Violin Toolkit's): iPhone/iPad browsers other than Safari, which shows Apple's banner -->
-        <a class="ghost small get-app" id="getApp" href="https://apps.apple.com/app/id6843231060" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M12 7v6.5"/><path d="M9.2 10.8 12 13.6l2.8-2.8"/></svg><span id="getAppTxt">Get the iPhone app</span></a>
+        <a class="ghost small get-app" id="getApp" href="https://apps.apple.com/app/id6843231060" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M12 7v6.5"/><path d="M9.2 10.8 12 13.6l2.8-2.8"/></svg><span id="getAppTxt" data-tz="tz.home.getapp.button.text">Get the iPhone app</span></a>
       </div>
       <div class="history">
         <p class="stats" id="homeStats"></p>
@@ -152,20 +152,20 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     </div>
 
     <div class="block">
-      <h2 class="label">Spelling level</h2>
-      <div class="levels" id="levels" role="radiogroup" aria-label="Spelling level"></div>
+      <h2 class="label" data-tz="tz.home.spellinglevel.title.text">Spelling level</h2>
+      <div class="levels" id="levels" role="radiogroup" aria-label="Spelling level" data-tz-aria="tz.home.spellinglevel.title.text"></div>
     </div>
 
     <div class="block">
-      <h2 class="label">Choose a game</h2>
+      <h2 class="label" data-tz="tz.home.choosegame.title.text">Choose a game</h2>
       <div class="modes">
-        <button class="mode" disabled data-mode="warm"><span class="ico">⌨️</span><b>Warm-up</b></button>
-        <button class="mode" data-mode="words"><span class="ico">🌼</span><b>Word Garden</b></button>
-        <button class="mode" data-mode="spell" aria-haspopup="dialog"><span class="ico">🐝</span><b>Spelling Bee</b></button>
-        <button class="mode" data-mode="practise" id="practiseBtn" disabled><span class="ico">✏️</span><b>Practice</b><span id="practiseInfo"></span></button>
-        <button class="mode" disabled hidden data-mode="sentences"><span class="ico">🌊</span><b>Sentence Stream</b></button>
-        <button class="mode" disabled hidden data-mode="fixit"><span class="ico">🔧</span><b>Fix-It</b></button>
-        <button class="mode" disabled data-mode="tricky" id="trickyBtn" hidden><span class="ico">🎯</span><b>Tricky Words</b><span id="trickyInfo"></span></button>
+        <button class="mode" disabled data-mode="warm"><span class="ico">⌨️</span><b data-tz="tz.home.warmup.text">Warm-up</b></button>
+        <button class="mode" data-mode="words"><span class="ico">🌼</span><b data-tz="tz.home.wordgarden.text">Word Garden</b></button>
+        <button class="mode" data-mode="spell" aria-haspopup="dialog"><span class="ico">🐝</span><b data-tz="tz.home.spellingbee.text">Spelling Bee</b></button>
+        <button class="mode" data-mode="practise" id="practiseBtn" disabled><span class="ico">✏️</span><b data-tz="tz.home.practice.text">Practice</b><span id="practiseInfo"></span></button>
+        <button class="mode" disabled hidden data-mode="sentences"><span class="ico">🌊</span><b data-tz="tz.home.sentencestream.text">Sentence Stream</b></button>
+        <button class="mode" disabled hidden data-mode="fixit"><span class="ico">🔧</span><b data-tz="tz.home.fixit.text">Fix-It</b></button>
+        <button class="mode" disabled data-mode="tricky" id="trickyBtn" hidden><span class="ico">🎯</span><b data-tz="tz.home.trickywords.text">Tricky Words</b><span id="trickyInfo"></span></button>
       </div>
     </div>
 
