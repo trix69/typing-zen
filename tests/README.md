@@ -31,6 +31,7 @@ made-up users, so none of them changes anyone's real progress.
 | m2 | how many right-first-try spellings make a word mastered |
 | fill | the play screen fills tablets and computers |
 | google, multi, homeapp, reset | Google sign-in and sync, two accounts on one device, home-screen sign-in, Clear history |
+| signin | while Google's answer is held back: the spinner and "Signing in with Google…" on the tapped button, the name box and every sign-in button locked, a second tap opens nothing; then success, a closed window, a failure and the time limit (shortened to 2 s) each unlock; Danish hint |
 | remove | Log out and Remove account |
 | board | sharing and the ranking board |
 | copy | copy.js: both languages, key grammar, every key asked for and none orphaned, index.html's inline English = COPY.en, every screen in en and da with no missing key (`COPY_DUMP=file` writes the screens' text for a before/after diff) |
