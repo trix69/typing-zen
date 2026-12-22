@@ -28,7 +28,7 @@ export async function signInWithCredential(a, c) {
   if (c.id !== "apple.com" || t.nonce !== await hex(c.rawNonce || "")) throw { code: "auth/invalid-credential" };
   return { user: setUser(a, { uid: t.uid, email: t.email, displayName: null, providerData: [{ providerId: "apple.com" }] }) };
 }
-export async function updateProfile(u, p) { window.__named = p.displayName; u.displayName = p.displayName; }
+export async function updateProfile(u, p) { if (!Object.values(auths).some((a) => a.user === u)) throw { code: "auth/user-signed-out" }; window.__named = p.displayName; u.displayName = p.displayName; } // only a signed-in user
 export async function updateCurrentUser(a, u) { setUser(a, u); }
 export async function signOut(a) { setUser(a, null); }`,
   firestore: `
@@ -125,7 +125,7 @@ function fakeDb(op, a) {
     // 2. Name hidden (or a later sign-in): signed in, the name is typed.
     const B = await device({ uid: 'a-hid', email: 'x2@privaterelay.appleid.com' }, 'noname');
     await start(B);
-    ok(!(await B.p.$eval('#newName', (e) => e.readOnly)) && (await B.p.inputValue('#newName')) === '' && /Type the name/.test(await B.p.textContent('#googleAsText')), T('no name from Apple: typed'));
+    ok(!(await B.p.$eval('#newName', (e) => e.readOnly)) && (await B.p.inputValue('#newName')) === '' && /Signed in with Apple\. Apple shares your name only the first time/.test(await B.p.textContent('#googleAsText')), T('no name from Apple: typed'));
     await B.p.fill('#newName', 'Kim'); await B.p.click('#newYear button[data-year="Y2"]'); await B.p.click('#newForm [type=submit]'); await B.p.waitForTimeout(4000);
     const sb = await B.p.evaluate((K) => JSON.parse(localStorage.getItem(K)), KEY); const ub = sb.users[sb.current] || {};
     ok(await vis(B.p, '#home') && ub.name === 'Kim' && ub.google && ub.google.uid === 'a-hid', T(`typed name kept with the Apple account (${ub.name})`));
