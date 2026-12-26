@@ -82,6 +82,12 @@ const LUKE = { uid: 'g-luke', email: 'luke@example.com', displayName: 'luke smit
   ok(s.name && s.apple && s.google && s.start, `name box, Apple, Google and Let's start locked (${s.name}/${s.apple}/${s.google}/${s.start})`);
   await p.type('#newName', 'Hacker', { timeout: 500 }).catch(() => {});
   ok((await p.inputValue('#newName')) === '', 'typing into the locked name box changes nothing');
+  // Enter on the chosen year mustn't make a typed-name user while the sign-in runs (Hermes R108.1).
+  await p.evaluate(() => { document.querySelector('#newName').value = 'Kim'; });
+  await p.click('#newYear button[data-year="Y3"]'); await p.focus('#newYear button[data-year="Y3"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  const made = await p.evaluate(() => Object.keys(localStorage).filter((k) => /^typingZen\.v2/.test(k)).map((k) => Object.keys((JSON.parse(localStorage[k]) || {}).users || {}).length).reduce((a, b) => a + b, 0));
+  ok(made === 0 && await p.isHidden('#home'), `Enter on the year while signing in makes no user (${made} users, Home ${await p.isVisible('#home') ? 'shown' : 'hidden'})`);
+  await p.evaluate(() => { document.querySelector('#newName').value = ''; });
   await p.click('#googleNew', { force: true, timeout: 500 }).catch(() => {});
   await p.click('#appleNew', { force: true, timeout: 500 }).catch(() => {});
   await p.waitForTimeout(200);
