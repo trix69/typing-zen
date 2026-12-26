@@ -126,11 +126,22 @@ function fakeDb(op, a) {
     const B = await device({ uid: 'a-hid', email: 'x2@privaterelay.appleid.com' }, 'noname');
     await start(B);
     ok(!(await B.p.$eval('#newName', (e) => e.readOnly)) && (await B.p.inputValue('#newName')) === '' && /Signed in with Apple\. Apple shares your name only the first time/.test(await B.p.textContent('#googleAsText')), T('no name from Apple: typed'));
+    ok((await B.p.textContent('#googleUndo')).trim() === "Don't sign in with Apple", T(`the way out reads "Don't sign in with Apple" ("${(await B.p.textContent('#googleUndo')).trim()}")`));
     await B.p.fill('#newName', 'Kim'); await B.p.click('#newYear button[data-year="Y2"]'); await B.p.click('#newForm [type=submit]'); await B.p.waitForTimeout(4000);
     const sb = await B.p.evaluate((K) => JSON.parse(localStorage.getItem(K)), KEY); const ub = sb.users[sb.current] || {};
     ok(await vis(B.p, '#home') && ub.name === 'Kim' && ub.google && ub.google.uid === 'a-hid', T(`typed name kept with the Apple account (${ub.name})`));
     ok(await B.p.evaluate(() => window.__named) === 'Kim', T('the typed name becomes the account\'s name (Hermes R95.1)'));
     await B.ctx.close();
+    // 2a. "Don't sign in with Apple" leaves Apple: the plain form, its button back to "Type a name instead" wording.
+    const B1 = await device({ uid: 'a-out', email: 'x3@privaterelay.appleid.com' }, 'noname');
+    await start(B1);
+    await B1.p.click('#googleUndo'); await B1.p.waitForTimeout(200);
+    ok(await B1.p.isHidden('#googleAs') && !(await B1.p.$eval('#newName', (e) => e.readOnly)) && await B1.p.evaluate(() => document.activeElement.id) === 'newName'
+      && (await B1.p.textContent('#googleUndo')).trim() === 'Type a name instead', T("Don't sign in with Apple: back to the plain form"));
+    await B1.p.fill('#newName', 'Out'); await B1.p.click('#newYear button[data-year="Y2"]'); await B1.p.click('#newForm [type=submit]'); await B1.p.waitForTimeout(1500);
+    const so = await B1.p.evaluate((K) => JSON.parse(localStorage.getItem(K)), KEY); const uo = so.users[so.current] || {};
+    ok(uo.name === 'Out' && !uo.google, T('the user made after it is a typed name, not Apple'));
+    await B1.ctx.close();
     // 2b. Another device, the account saved but nameless (typed before 1.25; the fake forgets names): the name is
     // asked for, not taken from the relay address, and the saved year comes with it.
     ok(!!db[`${COL}/a-hid`], T('the account is saved'));

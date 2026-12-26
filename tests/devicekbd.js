@@ -4,6 +4,7 @@
 //   ios      keydown with the letter, nothing in the box
 //   ios2     keydown with the letter, and the letter in the box too (the reported iPhone)
 //   android  keydown "Unidentified", the letter only in the box
+//   paste    the first letter as a keydown, then the rest in one box-only event, like a paste or dictation (Hermes R111.1)
 // node devicekbd.js base storageKey
 const { chromium } = require('playwright');
 const base = process.argv[2], KEY = process.argv[3];
@@ -11,7 +12,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
 
 (async () => {
   const b = await chromium.launch(); const errs = [];
-  for (const how of ['ios', 'ios2', 'android']) {
+  for (const how of ['ios', 'ios2', 'android', 'paste']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await ctx.addInitScript(([K, v]) => { speechSynthesis.speak = (u) => setTimeout(() => u.onend && u.onend(), 5); localStorage.setItem(K, JSON.stringify(v)); },
       [KEY, { current: 'u', users: { u: { name: 'Luke', year: 'Y2', bucket: 'Y2', lang: 'en', id: 'u', sessions: [] } } }]);
@@ -25,6 +26,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
       const word = (await p.textContent('#line')).trim();
       await p.evaluate(([w, how]) => {
         const box = document.querySelector('#typer');
+        if (how === 'paste') {
+          box.dispatchEvent(new KeyboardEvent('keydown', { key: w[0], bubbles: true, cancelable: true }));
+          return new Promise((r) => setTimeout(() => { box.value = w.slice(1); box.dispatchEvent(new InputEvent('input', { bubbles: true, data: w.slice(1), inputType: 'insertFromPaste' })); r(); }, 400));
+        }
         for (const ch of w) {
           const kd = new KeyboardEvent('keydown', { key: how === 'android' ? 'Unidentified' : ch, bubbles: true, cancelable: true });
           box.dispatchEvent(kd);
